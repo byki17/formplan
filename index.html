@@ -269,6 +269,11 @@
     .nav-btn { background: transparent; color: var(--muted); font-size: 0.72rem; font-weight: 500; padding: 4px 14px; display: flex; flex-direction: column; align-items: center; gap: 3px; border-radius: 10px; }
     .nav-btn.active { color: var(--gold); font-weight: 600; }
     .nav-btn:active { transform: none; }
+    /* Mit eigenem Hintergrundbild: Leiste durchsichtig, nur Symbole und Text sichtbar */
+    html.has-wallpaper nav.bottom-nav { background: linear-gradient(to top, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.45) 55%, rgba(0, 0, 0, 0) 100%) no-repeat; border-top: 0; padding-top: 23px; }
+    html.has-wallpaper .nav-btn { color: rgba(255, 255, 255, 0.86); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); }
+    html.has-wallpaper .nav-btn svg { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7)); }
+    html.has-wallpaper .nav-btn.active { color: var(--gold); }
     .nav-icon svg { display: block; }
 
     /* --- Fenster (Sheets) --- */

@@ -1,6 +1,6 @@
 // FormPlan Service Worker – speichert die App auf dem Gerät, damit sie ohne Internet startet.
 // Bei jeder Änderung an den App-Dateien VERSION hochzählen, damit Handys die neue Version laden.
-const VERSION = 'formplan-v24';
+const VERSION = 'formplan-v27';
 const FILES = [
   './',
   './index.html',
