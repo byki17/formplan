@@ -57,11 +57,30 @@
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html { background: var(--bg); }
-    html.has-wallpaper, html.has-wallpaper body { background: transparent; }
+    html.has-wallpaper body { background: transparent; }
     .wp-row { display: flex; gap: 10px; margin-bottom: 12px; }
     .wp-pick { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: var(--r-sm); padding: 11px 14px; font-weight: 600; font-size: 0.9rem; }
     .wp-pick input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; font-size: 16px; }
     .btn-ghost.wp-remove { flex: 0 0 auto; color: var(--miss); }
+    .bg-layer { transform-origin: 50% 50%; will-change: transform; }
+    /* Editor: Bild liegt live dahinter, oben Leiste, unten Regler */
+    .wp-editor { position: fixed; inset: 0; z-index: 300; display: flex; flex-direction: column; color: #fff; }
+    .wp-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(var(--safe-top) + 10px) 14px 12px; background: linear-gradient(to bottom, rgba(0,0,0,.65), rgba(0,0,0,0)); font-weight: 700; }
+    .wp-top .btn-ghost { background: rgba(20,20,22,.6); color: #fff; border-color: rgba(255,255,255,.18); }
+    .btn-gold-sm { background: var(--gold); color: var(--on-gold); padding: 8px 16px; border-radius: 999px; }
+    .wp-touch { flex: 1; position: relative; touch-action: none; cursor: grab; display: flex; align-items: center; justify-content: center; }
+    .wp-touch:active { cursor: grabbing; }
+    .wp-hint { background: rgba(0,0,0,.55); padding: 10px 16px; border-radius: 14px; font-size: .85rem; text-align: center; line-height: 1.45; transition: opacity .4s; pointer-events: none; }
+    .wp-hint.gone { opacity: 0; }
+    .wp-panel { background: rgba(14,14,16,.92); border-top: 1px solid rgba(255,255,255,.08); border-radius: 22px 22px 0 0; padding: 16px 18px calc(var(--safe-bottom) + 16px); }
+    .wp-slider { display: grid; grid-template-columns: 92px 1fr 48px; align-items: center; gap: 10px; margin-bottom: 10px; font-size: .88rem; }
+    .wp-slider b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--gold); font-size: .82rem; }
+    .wp-slider input { width: 100%; }
+    .wp-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+    .wp-actions .btn-ghost { color: #fff; }
+    html.wp-editing main, html.wp-editing nav.bottom-nav { visibility: hidden; }
+    html.wp-editing.wp-preview main, html.wp-editing.wp-preview nav.bottom-nav { visibility: visible; }
+    html.wp-editing.wp-preview .wp-panel { background: rgba(14,14,16,.97); }
     body {
       margin: 0; font-family: var(--font); background: var(--bg); color: var(--text);
       padding-top: calc(var(--safe-top) + 14px);
@@ -419,6 +438,27 @@
   <div id="bgOverlay" class="bg-overlay"></div>
   <div id="toast" class="toast">Gespeichert</div>
 
+  <!-- HINTERGRUNDBILD ANPASSEN -->
+  <div id="wpEditor" class="wp-editor hidden" role="dialog" aria-label="Hintergrundbild anpassen">
+    <div class="wp-top">
+      <button type="button" class="btn-sm btn-ghost" onclick="closeWpEditor(false)">Abbrechen</button>
+      <span>Bild anpassen</span>
+      <button type="button" class="btn-sm btn-gold-sm" onclick="closeWpEditor(true)">Fertig</button>
+    </div>
+    <div class="wp-touch" id="wpTouch">
+      <div class="wp-hint" id="wpHint">Ziehen zum Verschieben<br>Mit zwei Fingern größer oder kleiner</div>
+    </div>
+    <div class="wp-panel">
+      <div class="wp-slider"><span>Größe</span><input type="range" id="bgZoomSlider" min="50" max="300" value="100" oninput="wpSlider()" aria-label="Größe" /><b id="bgZoomVal">100 %</b></div>
+      <div class="wp-slider"><span>Abdunklung</span><input type="range" id="bgDimSlider" min="0" max="85" value="55" oninput="wpSlider()" aria-label="Abdunklung" /><b id="bgDimVal"></b></div>
+      <div class="wp-slider"><span>Unschärfe</span><input type="range" id="bgBlurSlider" min="0" max="20" value="6" oninput="wpSlider()" aria-label="Unschärfe" /><b id="bgBlurVal"></b></div>
+      <div class="wp-actions">
+        <button type="button" class="btn-ghost" onclick="wpResetView()">Zurücksetzen</button>
+        <button type="button" class="btn-ghost" id="wpPreviewBtn" onclick="wpTogglePreview()">Mit App ansehen</button>
+      </div>
+    </div>
+  </div>
+
   <main>
     <!-- TAB 1: TRAINING -->
     <section id="tab-train">
@@ -616,10 +656,7 @@
         <label class="btn-ghost wp-pick"><span id="wpPickLabel">Foto auswählen</span><input type="file" accept="image/*" onchange="uploadCustomWallpaper(event)" /></label>
         <button type="button" class="btn-ghost wp-remove hidden" id="wpRemoveBtn" onclick="removeWallpaper()">Entfernen</button>
       </div>
-      <div class="row-2 hidden" id="wpSliders">
-        <div><div class="mini-label">Abdunklung</div><input type="range" id="bgDimSlider" min="15" max="85" value="55" oninput="updateBgSliders()" /></div>
-        <div><div class="mini-label">Unschärfe</div><input type="range" id="bgBlurSlider" min="0" max="20" value="6" oninput="updateBgSliders()" /></div>
-      </div>
+      <button type="button" class="btn-secondary w100 hidden" id="wpSliders" onclick="openWpEditor()">Bild anpassen</button>
 
       <div class="settings-group">
         <div class="field-label">Daten & Backup</div>
@@ -977,10 +1014,14 @@
       }
       if (th.customImg) {
         layer.style.backgroundImage = `url(${th.customImg})`;
-        ov.style.background = `rgba(9,9,11,${(th.dim || 55)/100})`;
+        const z = th.zoom || 1, x = th.posX ?? 50, y = th.posY ?? 50;
+        layer.style.backgroundPosition = `${x}% ${y}%`;
+        layer.style.transformOrigin = `${x}% ${y}%`;
+        layer.style.transform = z === 1 ? '' : `scale(${z})`;
+        ov.style.background = `rgba(9,9,11,${(th.dim ?? 55)/100})`;
         ov.style.backdropFilter = `blur(${th.blur || 0}px)`;
       } else {
-        layer.style.backgroundImage = '';
+        layer.style.backgroundImage = ''; layer.style.transform = ''; layer.style.backgroundPosition = '';
         layer.classList.add('bg-' + (th.preset || 'obsidian'));
         ov.style.background = 'transparent'; ov.style.backdropFilter = 'none';
       }
@@ -995,15 +1036,88 @@
         state.theme.customImg = url;
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
         catch (e) { state.theme.customImg = before; toast('Bild zu groß – bitte ein anderes wählen'); return; }
-        applyTheme(); toast('Hintergrundbild gesetzt');
+        state.theme.zoom = 1; state.theme.posX = 50; state.theme.posY = 50; saveState();
+        applyTheme(); closeModal('designModal'); openWpEditor(true);
       }, 1200, 0.78);
       input.value = ''; // gleiches Bild nochmal wählbar
     }
-    function updateBgSliders() {
-      state.theme.dim = parseInt(document.getElementById('bgDimSlider').value, 10);
-      state.theme.blur = parseInt(document.getElementById('bgBlurSlider').value, 10);
-      saveState(); applyTheme();
+    // --- HINTERGRUNDBILD-EDITOR ---
+    let wpBackup = null, wpPointers = new Map(), wpGesture = null;
+    function wpSyncSliders() {
+      const th = state.theme;
+      bgZoomSlider.value = Math.round((th.zoom || 1) * 100); bgZoomVal.textContent = bgZoomSlider.value + ' %';
+      bgDimSlider.value = th.dim ?? 55; bgDimVal.textContent = bgDimSlider.value + ' %';
+      bgBlurSlider.value = th.blur ?? 0; bgBlurVal.textContent = bgBlurSlider.value;
     }
+    function openWpEditor(isNew) {
+      if (!state.theme.customImg) return;
+      const th = state.theme;
+      wpBackup = isNew ? null : { zoom: th.zoom, posX: th.posX, posY: th.posY, dim: th.dim, blur: th.blur };
+      closeModal('designModal');
+      document.documentElement.classList.add('wp-editing');
+      document.documentElement.classList.remove('wp-preview');
+      wpPreviewBtn.textContent = 'Mit App ansehen';
+      wpHint.classList.remove('gone');
+      wpSyncSliders(); applyTheme();
+      wpEditor.classList.remove('hidden');
+    }
+    function closeWpEditor(save) {
+      if (!save && wpBackup) Object.assign(state.theme, wpBackup);
+      wpEditor.classList.add('hidden');
+      document.documentElement.classList.remove('wp-editing', 'wp-preview');
+      wpPointers.clear(); wpGesture = null;
+      saveState(); applyTheme();
+      toast(save ? 'Hintergrundbild gespeichert' : 'Änderungen verworfen');
+    }
+    function wpSlider() {
+      state.theme.zoom = parseInt(bgZoomSlider.value, 10) / 100;
+      state.theme.dim = parseInt(bgDimSlider.value, 10);
+      state.theme.blur = parseInt(bgBlurSlider.value, 10);
+      wpSyncSliders(); applyTheme();
+    }
+    function wpResetView() { Object.assign(state.theme, { zoom: 1, posX: 50, posY: 50 }); wpSyncSliders(); applyTheme(); }
+    function wpTogglePreview() {
+      const on = document.documentElement.classList.toggle('wp-preview');
+      wpPreviewBtn.textContent = on ? 'Nur Bild' : 'Mit App ansehen';
+    }
+    function updateBgSliders() { wpSlider(); }
+    (function initWpTouch() {
+      const area = document.getElementById('wpTouch');
+      const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+      const start = () => {
+        const pts = [...wpPointers.values()], th = state.theme;
+        wpGesture = { pts: pts.map(p => ({ ...p })), zoom: th.zoom || 1, x: th.posX ?? 50, y: th.posY ?? 50,
+          dist: pts.length > 1 ? Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) : 0,
+          cx: pts.reduce((a, p) => a + p.x, 0) / pts.length, cy: pts.reduce((a, p) => a + p.y, 0) / pts.length };
+      };
+      area.addEventListener('pointerdown', e => {
+        area.setPointerCapture(e.pointerId); wpPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        wpHint.classList.add('gone'); start();
+      });
+      area.addEventListener('pointermove', e => {
+        if (!wpPointers.has(e.pointerId) || !wpGesture) return;
+        wpPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        const pts = [...wpPointers.values()], g = wpGesture, th = state.theme;
+        const cx = pts.reduce((a, p) => a + p.x, 0) / pts.length, cy = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+        if (pts.length > 1 && g.dist) {
+          const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          th.zoom = clamp(g.zoom * d / g.dist, 0.5, 3);
+        }
+        // Verschieben: Bild folgt dem Finger
+        const z = th.zoom || 1;
+        th.posX = clamp(g.x - (cx - g.cx) / (innerWidth * z) * 100, 0, 100);
+        th.posY = clamp(g.y - (cy - g.cy) / (innerHeight * z) * 100, 0, 100);
+        wpSyncSliders(); applyTheme();
+      });
+      const end = e => { wpPointers.delete(e.pointerId); if (wpPointers.size) start(); else wpGesture = null; };
+      area.addEventListener('pointerup', end); area.addEventListener('pointercancel', end);
+      // Mausrad / Trackpad am Computer
+      area.addEventListener('wheel', e => {
+        e.preventDefault();
+        state.theme.zoom = clamp((state.theme.zoom || 1) * (e.deltaY < 0 ? 1.06 : 1 / 1.06), 0.5, 3);
+        wpSyncSliders(); applyTheme();
+      }, { passive: false });
+    })();
 
     function switchTab(tab, btn) {
       if (tab === 'train' && btn && !document.getElementById('tab-train').classList.contains('hidden')) trainView = 'overview';
@@ -2046,8 +2160,6 @@
     // --- EINSTELLUNGEN & DATEN ---
     function openSettings() {
       const th = state.theme || {};
-      document.getElementById('bgDimSlider').value = th.dim || 55;
-      document.getElementById('bgBlurSlider').value = th.blur || 0;
       applyTheme(); openModal('designModal');
     }
     function resetProgressOnly() {
