@@ -1,6 +1,6 @@
 // FormPlan Service Worker – speichert die App auf dem Gerät, damit sie ohne Internet startet.
 // Bei jeder Änderung an den App-Dateien VERSION hochzählen, damit Handys die neue Version laden.
-const VERSION = 'formplan-v21';
+const VERSION = 'formplan-v24';
 const FILES = [
   './',
   './index.html',
@@ -11,7 +11,8 @@ const FILES = [
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(VERSION).then(cache => cache.addAll(FILES)));
+  // cache: 'reload' = immer frisch vom Server holen, nie eine alte Kopie aus dem Browser-Cache
+  event.waitUntil(caches.open(VERSION).then(cache => cache.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));
   self.skipWaiting();
 });
 
@@ -32,7 +33,7 @@ self.addEventListener('fetch', event => {
     caches.open(VERSION).then(async cache => {
       const cached = await cache.match(req, { ignoreSearch: true })
         || (req.mode === 'navigate' ? await cache.match('./index.html') : undefined);
-      const network = fetch(req)
+      const network = fetch(req.url, { cache: 'no-cache' })
         .then(res => { if (res && res.ok) cache.put(req, res.clone()); return res; })
         .catch(() => cached);
       return cached || network;

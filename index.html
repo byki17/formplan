@@ -57,6 +57,11 @@
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html { background: var(--bg); }
+    html.has-wallpaper, html.has-wallpaper body { background: transparent; }
+    .wp-row { display: flex; gap: 10px; margin-bottom: 12px; }
+    .wp-pick { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: var(--r-sm); padding: 11px 14px; font-weight: 600; font-size: 0.9rem; }
+    .wp-pick input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; font-size: 16px; }
+    .btn-ghost.wp-remove { flex: 0 0 auto; color: var(--miss); }
     body {
       margin: 0; font-family: var(--font); background: var(--bg); color: var(--text);
       padding-top: calc(var(--safe-top) + 14px);
@@ -602,8 +607,11 @@
         <div class="swatch" role="button" tabindex="0" data-preset="ivory" onclick="setWallpaper('ivory')">Hell</div>
       </div>
       <div class="mini-label">Eigenes Hintergrundbild</div>
-      <input type="file" accept="image/*" onchange="uploadCustomWallpaper(event)" />
-      <div class="row-2">
+      <div class="wp-row">
+        <label class="btn-ghost wp-pick"><span id="wpPickLabel">Foto auswählen</span><input type="file" accept="image/*" onchange="uploadCustomWallpaper(event)" /></label>
+        <button type="button" class="btn-ghost wp-remove hidden" id="wpRemoveBtn" onclick="removeWallpaper()">Entfernen</button>
+      </div>
+      <div class="row-2 hidden" id="wpSliders">
         <div><div class="mini-label">Abdunklung</div><input type="range" id="bgDimSlider" min="15" max="85" value="55" oninput="updateBgSliders()" /></div>
         <div><div class="mini-label">Unschärfe</div><input type="range" id="bgBlurSlider" min="0" max="20" value="6" oninput="updateBgSliders()" /></div>
       </div>
@@ -930,19 +938,20 @@
     function openModal(id) { document.getElementById('toast').classList.remove('show'); document.getElementById(id).classList.remove('hidden'); }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
-    function compressImage(file, cb) {
+    function compressImage(file, cb, max = 520, quality = 0.72) {
       if (!file) return;
       const r = new FileReader();
       r.onload = e => {
         const img = new Image();
         img.onload = () => {
-          const c = document.createElement('canvas'), max = 520;
+          const c = document.createElement('canvas');
           let w = img.width, h = img.height;
           if (w > h && w > max) { h = Math.round(h * max / w); w = max; }
           else if (h > max) { w = Math.round(w * max / h); h = max; }
           c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
-          cb(c.toDataURL('image/jpeg', 0.72));
+          cb(c.toDataURL('image/jpeg', quality));
         };
+        img.onerror = () => toast('Dieses Bild kann nicht geöffnet werden');
         img.src = e.target.result;
       };
       r.readAsDataURL(file);
@@ -954,6 +963,13 @@
       document.body.classList.toggle('theme-ivory', th.preset === 'ivory' && !th.customImg);
       document.querySelectorAll('.swatch').forEach(sw => sw.classList.toggle('selected', !th.customImg && sw.dataset.preset === (th.preset === 'ivory' ? 'ivory' : 'obsidian')));
       layer.className = 'bg-layer';
+      document.documentElement.classList.toggle('has-wallpaper', !!th.customImg);
+      const wpR = document.getElementById('wpRemoveBtn');
+      if (wpR) {
+        wpR.classList.toggle('hidden', !th.customImg);
+        document.getElementById('wpSliders').classList.toggle('hidden', !th.customImg);
+        document.getElementById('wpPickLabel').textContent = th.customImg ? 'Anderes Foto' : 'Foto auswählen';
+      }
       if (th.customImg) {
         layer.style.backgroundImage = `url(${th.customImg})`;
         ov.style.background = `rgba(9,9,11,${(th.dim || 55)/100})`;
@@ -965,8 +981,18 @@
       }
     }
     function setWallpaper(p) { state.theme.preset = p; state.theme.customImg = ''; saveState(); applyTheme(); toast(p === 'ivory' ? 'Helles Design' : 'Dunkles Design'); }
+    function removeWallpaper() { state.theme.customImg = ''; saveState(); applyTheme(); toast('Hintergrundbild entfernt'); }
     function uploadCustomWallpaper(ev) {
-      compressImage(ev.target.files[0], url => { state.theme.customImg = url; saveState(); applyTheme(); toast('Wallpaper gesetzt'); });
+      const input = ev.target, file = input.files && input.files[0];
+      // Bildschirmgroß speichern, damit es auf dem Handy scharf ist
+      compressImage(file, url => {
+        const before = state.theme.customImg;
+        state.theme.customImg = url;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+        catch (e) { state.theme.customImg = before; toast('Bild zu groß – bitte ein anderes wählen'); return; }
+        applyTheme(); toast('Hintergrundbild gesetzt');
+      }, 1200, 0.78);
+      input.value = ''; // gleiches Bild nochmal wählbar
     }
     function updateBgSliders() {
       state.theme.dim = parseInt(document.getElementById('bgDimSlider').value, 10);
