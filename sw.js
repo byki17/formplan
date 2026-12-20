@@ -1,6 +1,6 @@
 // Aura Service Worker – speichert die App auf dem Gerät, damit sie ohne Internet startet.
 // Bei jeder Änderung an den App-Dateien VERSION hochzählen, damit Handys die neue Version laden.
-const VERSION = 'aura-v39';
+const VERSION = 'aura-v40';
 const FILES = [
   './',
   './index.html',

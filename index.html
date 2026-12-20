@@ -1122,9 +1122,32 @@
           requestAnimationFrame(refreshFixed); setTimeout(refreshFixed, 350);
         }
       };
-      // Wischen außerhalb des Fensters bewegt nichts im Hintergrund
+      // Solange ein Fenster offen ist, darf ein Wischen nie die Seite dahinter bewegen.
+      // Erlaubt ist nur Scrollen innerhalb des Fensters – und nur, solange dort noch Platz zum Scrollen ist.
+      let tX = 0, tY = 0;
+      document.addEventListener('touchstart', e => { const t = e.touches[0]; if (t) { tX = t.clientX; tY = t.clientY; } }, { passive: true });
+      const scrollerFor = (el, axis) => {
+        for (; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+          if (el.classList && el.classList.contains('modal-backdrop')) return null;
+          const cs = getComputedStyle(el);
+          const ov = axis === 'y' ? cs.overflowY : cs.overflowX;
+          const can = axis === 'y' ? el.scrollHeight > el.clientHeight + 1 : el.scrollWidth > el.clientWidth + 1;
+          if (can && (ov === 'auto' || ov === 'scroll')) return el;
+        }
+        return null;
+      };
       document.addEventListener('touchmove', e => {
-        if (locked && !(e.target.closest && e.target.closest('.modal-sheet, .wp-editor'))) e.preventDefault();
+        if (!locked || e.touches.length > 1) return;
+        const target = e.target;
+        if (target.closest && target.closest('.wp-editor, input[type="range"]')) return;
+        const t = e.touches[0]; const dx = t.clientX - tX, dy = t.clientY - tY;
+        const horiz = Math.abs(dx) > Math.abs(dy);
+        const sc = scrollerFor(target, horiz ? 'x' : 'y');
+        if (!sc) { if (e.cancelable) e.preventDefault(); return; }
+        if (!horiz) {
+          const atTop = sc.scrollTop <= 0, atEnd = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1;
+          if ((dy > 0 && atTop) || (dy < 0 && atEnd)) { if (e.cancelable) e.preventDefault(); }
+        }
       }, { passive: false });
       // Nach dem Schließen der Tastatur ("Fertig") Ansicht und Leiste geraderücken
       const isField = el => el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
