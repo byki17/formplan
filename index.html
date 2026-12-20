@@ -236,7 +236,7 @@
     .eq-row small { display: block; color: var(--muted); font-size: 0.78rem; overflow-wrap: anywhere; }
     .eq-photo-btn { position: relative; display: flex; align-items: center; justify-content: center; margin: 0 0 14px; padding: 13px 14px; border-radius: var(--r-sm); border: 1px dashed var(--line-strong); background: var(--surface-2); color: var(--text); font-weight: 600; font-size: 0.92rem; cursor: pointer; }
     .eq-photo-btn input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; font-size: 16px; }
-    html.scroll-locked { overflow: hidden; }
+    html.scroll-locked, html.scroll-locked body { overflow: hidden; }
     .tag { font-size: 0.74rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; white-space: nowrap; flex-shrink: 0; border: 1px solid var(--line-strong); color: var(--muted); }
     .tag-now { border-color: var(--gold); color: var(--gold); }
     .tag-extra { border-color: var(--gold-line); color: var(--gold); background: var(--gold-soft); }
@@ -323,7 +323,8 @@
     .nav-icon svg { display: block; }
 
     /* --- Fenster (Sheets) --- */
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.62); display: flex; align-items: flex-end; justify-content: center; z-index: 90; overscroll-behavior: contain; touch-action: pan-y; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.62); display: flex; align-items: flex-end; justify-content: center; z-index: 90; overscroll-behavior: contain; touch-action: none; }
+    .modal-sheet { touch-action: pan-y; }
     .modal-sheet * { max-width: 100%; }
     .modal-sheet {
       background: var(--surface); border-top: 1px solid var(--line); border-radius: 24px 24px 0 0;
@@ -1102,21 +1103,43 @@
     function openModal(id) { document.getElementById('toast').classList.remove('show'); document.getElementById(id).classList.remove('hidden'); }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
     // Solange ein Fenster offen ist, bleibt die Seite dahinter fest stehen
+    // Solange ein Fenster offen ist, bleibt die Seite dahinter stehen.
+    // Ohne "position: fixed" am Seiteninhalt – das hat auf dem iPhone die untere Leiste verrutschen lassen.
     (function scrollLock() {
-      let lockedY = null;
+      let locked = false;
+      const nav = () => document.querySelector('nav.bottom-nav');
+      // iPhone: feste Leiste neu ausrichten lassen (Safari rechnet ihre Position sonst manchmal falsch)
+      const refreshFixed = () => {
+        const n = nav(); if (!n) return;
+        n.style.display = 'none'; void n.offsetHeight; n.style.display = '';
+        window.scrollTo(window.scrollX, window.scrollY);
+      };
       const sync = () => {
         const open = !!document.querySelector('.modal-backdrop:not(.hidden)');
-        const b = document.body;
-        if (open && lockedY === null) {
-          lockedY = window.scrollY;
-          document.documentElement.classList.add('scroll-locked');
-          b.style.position = 'fixed'; b.style.top = `-${lockedY}px`; b.style.left = '0'; b.style.right = '0';
-        } else if (!open && lockedY !== null) {
-          document.documentElement.classList.remove('scroll-locked');
-          b.style.position = ''; b.style.top = ''; b.style.left = ''; b.style.right = '';
-          window.scrollTo(0, lockedY); lockedY = null;
+        if (open && !locked) { locked = true; document.documentElement.classList.add('scroll-locked'); }
+        else if (!open && locked) {
+          locked = false; document.documentElement.classList.remove('scroll-locked');
+          requestAnimationFrame(refreshFixed); setTimeout(refreshFixed, 350);
         }
       };
+      // Wischen außerhalb des Fensters bewegt nichts im Hintergrund
+      document.addEventListener('touchmove', e => {
+        if (locked && !(e.target.closest && e.target.closest('.modal-sheet, .wp-editor'))) e.preventDefault();
+      }, { passive: false });
+      // Nach dem Schließen der Tastatur ("Fertig") Ansicht und Leiste geraderücken
+      const isField = el => el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+      const settle = () => { if (!isField(document.activeElement)) refreshFixed(); };
+      document.addEventListener('focusout', e => { if (isField(e.target)) { setTimeout(settle, 60); setTimeout(settle, 350); } });
+      if (window.visualViewport) {
+        let lastH = window.visualViewport.height;
+        window.visualViewport.addEventListener('resize', () => {
+          const h = window.visualViewport.height;
+          if (h > lastH + 80) setTimeout(settle, 30);
+          lastH = h;
+        });
+      }
+      // Zurück aus dem Hintergrund (App-Wechsel) → ebenfalls neu ausrichten
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(refreshFixed, 50); });
       const obs = new MutationObserver(sync);
       const watch = () => document.querySelectorAll('.modal-backdrop').forEach(m => obs.observe(m, { attributes: true, attributeFilter: ['class'] }));
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
