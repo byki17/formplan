@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="FormPlan" />
+  <meta name="apple-mobile-web-app-title" content="Aura" />
   <meta name="theme-color" content="#0E0E10" />
   <meta name="mobile-web-app-capable" content="yes" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-180.png" />
-  <title>FormPlan</title>
+  <title>Aura</title>
   <style>
     :root {
       --bg: #0E0E10;
@@ -218,6 +218,25 @@
     }
     .ex-check.checked { background: var(--gold); border-color: var(--gold); }
     .ex-check.missed { border-color: var(--miss); color: var(--miss); }
+    .ex-check.partial { border-color: var(--warn); color: var(--warn); font-size: 0.62rem; font-weight: 700; letter-spacing: -0.02em; }
+    .tag-part { border-color: transparent; color: var(--warn); background: var(--warn-soft); }
+    .fi-part { background: var(--warn-soft); color: var(--warn); font-size: 0.66rem; font-weight: 700; }
+    .sets-pick { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; margin-top: 10px; }
+    .sets-pick-q { font-weight: 600; font-size: 0.92rem; margin-bottom: 10px; }
+    .sets-pick-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .sets-pick-row button { flex: 1; min-width: 52px; padding: 12px 6px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--line-strong); color: var(--text); font-variant-numeric: tabular-nums; }
+    .sets-pick-row button.pre { border-color: var(--gold); color: var(--gold); }
+    .sets-pick-row button.zero { color: var(--miss); }
+    .up-note { color: var(--ok); font-weight: 600; }
+    .eq-muscle { font-size: 0.7rem; font-weight: 600; color: var(--gold); text-transform: uppercase; letter-spacing: 0.06em; margin: 16px 0 4px; }
+    .eq-row { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+    .eq-row img { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+    .eq-row .eq-txt { min-width: 0; flex: 1; }
+    .eq-row strong { display: block; overflow-wrap: anywhere; }
+    .eq-row small { display: block; color: var(--muted); font-size: 0.78rem; overflow-wrap: anywhere; }
+    .eq-photo-btn { position: relative; display: flex; align-items: center; justify-content: center; margin: 0 0 14px; padding: 13px 14px; border-radius: var(--r-sm); border: 1px dashed var(--line-strong); background: var(--surface-2); color: var(--text); font-weight: 600; font-size: 0.92rem; cursor: pointer; }
+    .eq-photo-btn input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; font-size: 16px; }
+    html.scroll-locked { overflow: hidden; }
     .tag { font-size: 0.74rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; white-space: nowrap; flex-shrink: 0; border: 1px solid var(--line-strong); color: var(--muted); }
     .tag-now { border-color: var(--gold); color: var(--gold); }
     .tag-extra { border-color: var(--gold-line); color: var(--gold); background: var(--gold-soft); }
@@ -304,11 +323,12 @@
     .nav-icon svg { display: block; }
 
     /* --- Fenster (Sheets) --- */
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.62); display: flex; align-items: flex-end; justify-content: center; z-index: 90; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.62); display: flex; align-items: flex-end; justify-content: center; z-index: 90; overscroll-behavior: contain; touch-action: pan-y; }
+    .modal-sheet * { max-width: 100%; }
     .modal-sheet {
       background: var(--surface); border-top: 1px solid var(--line); border-radius: 24px 24px 0 0;
       width: 100%; max-width: 560px; padding: 12px 20px calc(var(--safe-bottom) + 24px);
-      max-height: 88vh; max-height: 88dvh; overflow-y: auto; animation: sheetIn 0.26s cubic-bezier(0.2, 0.9, 0.3, 1);
+      max-height: 88vh; max-height: 88dvh; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; animation: sheetIn 0.26s cubic-bezier(0.2, 0.9, 0.3, 1);
     }
     .modal-sheet::before { content: ''; display: block; width: 38px; height: 5px; border-radius: 3px; background: var(--line-strong); margin: 0 auto 14px; }
     @keyframes sheetIn { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -381,6 +401,61 @@
     .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px 10px; text-align: center; }
     .kpi-val { font-family: var(--font-display); font-size: 1.8rem; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.1; }
     .kpi-lbl { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    /* Fortschritt: Kurven */
+    .prog-head { align-items: center; }
+    .seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); flex-shrink: 0; }
+    .seg button { padding: 7px 14px; border-radius: 999px; font-size: 0.86rem; font-weight: 600; color: var(--muted); background: transparent; border: 0; }
+    .seg button[aria-selected="true"] { background: var(--gold); color: var(--on-gold); }
+    .prog-plan { position: relative; display: flex; align-items: center; gap: 10px; padding: 14px 16px; margin: -8px 0 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); color: var(--gold); cursor: pointer; }
+    .prog-plan-lbl { color: var(--muted); font-size: 0.84rem; }
+    .prog-plan-name { flex: 1; text-align: right; color: var(--text); font-weight: 600; overflow-wrap: anywhere; line-height: 1.3; }
+    .prog-plan select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+    .vol-hero { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px 18px; margin-bottom: 14px; }
+    .vol-lbl { color: var(--muted); font-size: 0.84rem; }
+    .vol-big { font-family: var(--font-display); font-size: 2.6rem; font-weight: 800; letter-spacing: -0.035em; line-height: 1.1; margin: 4px 0 8px; font-variant-numeric: tabular-nums; }
+    .vol-big small { font-size: 1.2rem; font-weight: 700; color: var(--muted); margin-left: 4px; letter-spacing: 0; }
+    .vol-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .vol-chip.up { color: var(--ok); background: rgba(76,195,138,0.13); }
+    .vol-chip.down { color: var(--miss); background: var(--miss-soft); }
+    .vol-chip.flat { color: var(--muted); background: var(--surface-2); }
+    .vol-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px 12px 12px; margin-bottom: 18px; }
+    .vol-card-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0 6px 4px; }
+    .vol-card-top h2 { margin: 0; font-size: 1.1rem; }
+    .vol-range { display: inline-flex; gap: 4px; }
+    .vol-range button { padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; color: var(--muted); background: transparent; border: 1px solid var(--line); }
+    .vol-range button.on { color: var(--gold); border-color: var(--gold-line); background: var(--gold-soft); }
+    .vol-range span { font-size: 0.76rem; color: var(--muted); }
+    .vol-note { font-size: 0.74rem; color: var(--muted); padding: 2px 6px 0; }
+    .vol-avg { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); padding: 4px 6px 2px; font-variant-numeric: tabular-nums; }
+    .vol-avg:empty { display: none; }
+    .vol-avg i { width: 18px; border-top: 1.5px dashed var(--muted); }
+    .vol-avg b { color: var(--text); font-weight: 600; }
+    #volChart svg { display: block; width: 100%; height: auto; touch-action: manipulation; }
+    #volChart .pt { cursor: pointer; }
+    .vol-empty { text-align: center; color: var(--muted); font-size: 0.86rem; padding: 34px 12px; }
+    .kpi-val-sm { font-size: 1.05rem; line-height: 1.9rem; letter-spacing: -0.01em; }
+    .wk-row { display: flex; align-items: center; gap: 12px; padding: 13px 16px; }
+    .wk-row + .wk-row { border-top: 1px solid var(--line); }
+    .wk-date { font-weight: 600; }
+    .wk-plan { font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; }
+    .wk-kg { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .tx-row { padding: 14px 16px 13px; }
+    .tx-row + .tx-row { border-top: 1px solid var(--line); }
+    .tx-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .tx-name { font-weight: 600; font-size: 1.02rem; overflow-wrap: anywhere; line-height: 1.3; }
+    .tx-kg { font-weight: 700; font-size: 1.02rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .tx-sub { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 0.82rem; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .tx-sub .up { color: var(--ok); font-weight: 600; }
+    .tx-sub .down { color: var(--miss); font-weight: 600; }
+    .tx-bar { height: 6px; border-radius: 99px; background: var(--surface-2); margin-top: 9px; overflow: hidden; }
+    .tx-bar i { display: block; height: 100%; border-radius: 99px; background: var(--gold); }
+    .tx-total { display: flex; justify-content: space-between; align-items: baseline; padding: 13px 16px; border-top: 1px solid var(--line-strong); background: var(--gold-soft); }
+    .tx-total span { color: var(--muted); font-weight: 600; font-size: 0.9rem; }
+    .tx-total b { color: var(--gold); font-variant-numeric: tabular-nums; }
+    .hist-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; margin: 22px 0 10px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); color: var(--text); font-weight: 600; font-size: 0.95rem; text-align: left; }
+    .hist-toggle small { color: var(--muted); font-weight: 500; font-size: 0.82rem; margin-left: 6px; }
+    .hist-toggle svg { color: var(--gold); transition: transform 0.2s ease; flex-shrink: 0; }
+    .hist-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
     .prog-card { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
     .prog-card + .prog-card { border-top: 1px solid var(--line); }
     .prog-left { flex: 1; min-width: 0; }
@@ -439,6 +514,7 @@
     .success-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 20px 0; }
     .success-stats .kpi { background: var(--surface-2); }
     .success-stats .kpi-val { font-size: 1.5rem; }
+    .legal-note { font-size: 0.7rem; line-height: 1.45; color: var(--muted); opacity: 0.8; margin: 22px 2px 0; text-align: center; }
   </style>
 </head>
 <body>
@@ -621,22 +697,58 @@
 
     <!-- TAB 3: FORTSCHRITT -->
     <section id="tab-progress" class="hidden">
-      <div class="page-head">
-        <div>
-          <h1 class="page-title">Fortschritt</h1>
-          <p class="page-sub" id="progressSub"></p>
+      <div class="page-head prog-head">
+        <h1 class="page-title">Fortschritt</h1>
+        <div class="seg" role="tablist" aria-label="Ansicht">
+          <button type="button" role="tab" id="segWeek" onclick="setProgView('week')">Woche</button>
+          <button type="button" role="tab" id="segTrain" onclick="setProgView('train')">Training</button>
         </div>
-        <button type="button" class="round-btn" aria-label="Einstellungen" title="Einstellungen" onclick="openSettings()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
       </div>
-      <div class="kpi-grid">
-        <div class="kpi"><div class="kpi-val" id="kpiWorkouts">0</div><div class="kpi-lbl">Trainings</div></div>
-        <div class="kpi"><div class="kpi-val" id="kpiWeek">0</div><div class="kpi-lbl">Letzte 7 Tage</div></div>
-        <div class="kpi"><div class="kpi-val" id="kpiPRs">0</div><div class="kpi-lbl">Steigerungen</div></div>
+
+      <label class="prog-plan hidden" id="progPlanRow">
+        <span class="prog-plan-lbl">Plan</span>
+        <span class="prog-plan-name" id="progPlanName"></span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        <select id="progPlanSelect" aria-label="Trainingsplan auswählen" onchange="setProgPlan(this.value)"></select>
+      </label>
+
+      <div class="vol-hero">
+        <div class="vol-lbl" id="volHeroLbl"></div>
+        <div class="vol-big" id="volHeroNum"></div>
+        <div id="volHeroChip"></div>
       </div>
-      <div class="section-label">Deine Übungen</div>
-      <div id="exerciseProgress"></div>
-      <div class="section-label" style="margin-top:22px;">Verlauf</div>
-      <div id="historyList"></div>
+
+      <div class="vol-card">
+        <div class="vol-card-top">
+          <h2 id="volChartTitle">Wochenkurve</h2>
+          <div class="vol-range" id="volRange"></div>
+        </div>
+        <div id="volChart"></div>
+        <div class="vol-avg" id="volAvg"></div>
+        <div class="vol-note">Bewegtes Gewicht = Gewicht × Wiederholungen aller geschafften Sätze</div>
+      </div>
+
+      <div id="progWeekView">
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-val" id="kpiWorkouts">0</div><div class="kpi-lbl">Trainings</div></div>
+          <div class="kpi"><div class="kpi-val kpi-val-sm" id="kpiBest">–</div><div class="kpi-lbl">Beste Woche</div></div>
+          <div class="kpi"><div class="kpi-val" id="kpiPRs">0</div><div class="kpi-lbl">Steigerungen</div></div>
+        </div>
+        <div class="section-label" id="weekListLbl">Diese Woche</div>
+        <div id="weekTrainings"></div>
+        <div class="section-label" style="margin-top:22px;">Deine Übungen</div>
+        <div id="exerciseProgress"></div>
+        <button type="button" class="hist-toggle" id="histToggle" aria-expanded="false" aria-controls="historyList" onclick="toggleHistory()">
+          <span>Verlauf <small id="histCount"></small></span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div id="historyList" class="hidden"></div>
+      </div>
+
+      <div id="progTrainView" class="hidden">
+        <div class="section-label" id="trainListLbl">Übungen in diesem Training</div>
+        <div id="trainExercises"></div>
+      </div>
     </section>
   </main>
 
@@ -681,6 +793,7 @@
         <button type="button" class="btn-ghost w100" onclick="resetProgressOnly()">Nur Verlauf löschen</button>
         <button type="button" class="text-danger" style="margin-top:4px;" onclick="factoryReset()">Alles löschen (Werksreset)</button>
       </div>
+      <p class="legal-note">Hinweis: Aura ist ein privates Trainingstagebuch und keine medizinische oder sportfachliche Beratung. Trainiere auf eigene Verantwortung und hör auf deinen Körper – bei Schmerzen oder gesundheitlichen Fragen wende dich an eine Ärztin oder einen Arzt. Alle Daten bleiben nur auf diesem Gerät.</p>
     </div>
   </div>
 
@@ -691,14 +804,15 @@
         <h2 style="margin:0;">Geräte & Fotos</h2>
         <button class="btn-sm btn-ghost" onclick="closeModal('equipModal')">Schließen</button>
       </div>
-      <label>Gerätename (mit Muskelwort, z. B. Brustpresse)</label>
+      <div class="field-label">Muskelgruppe</div>
+      <div class="chip-row" id="eqMuscleChips"></div>
+      <div class="field-label">Gerätename</div>
       <input type="text" id="eqName" placeholder="z. B. Brustpresse #2" />
-      <label>Sitz-/Einstellungs-Notiz</label>
+      <div class="field-label">Einstellung (optional)</div>
       <input type="text" id="eqSetting" placeholder="z. B. Sitz Stufe 4" />
-      <label>Foto vom Gerät</label>
-      <input type="file" id="eqPhotoInput" accept="image/*" onchange="handleNewEquipPhoto(event)" />
+      <label class="btn-ghost eq-photo-btn"><span id="eqPhotoLabel">Foto vom Gerät hinzufügen</span><input type="file" id="eqPhotoInput" accept="image/*" onchange="handleNewEquipPhoto(event)" /></label>
       <button class="btn-gold" onclick="saveEquipment()">Gerät speichern</button>
-      <div id="equipCatalogList" style="margin-top:14px;"></div>
+      <div id="equipCatalogList" style="margin-top:8px;"></div>
     </div>
   </div>
 
@@ -800,7 +914,7 @@
         <div id="mPatternWrap">
           <div class="field">
             <div class="field-label">Wiederholungen pro Satz</div>
-            <input type="text" id="mPattern" inputmode="numeric" placeholder="z. B. 8, 8, 8, 8" aria-label="Wiederholungen pro Satz" oninput="validateMethodForm()" />
+            <input type="text" id="mPattern" inputmode="decimal" placeholder="z. B. 8, 8, 8, 8" aria-label="Wiederholungen pro Satz" oninput="validateMethodForm()" />
             <div id="mPatternErr" class="field-error hidden"></div>
             <div id="mPatternPreview" class="hint" style="margin-top:-6px;"></div>
           </div>
@@ -987,6 +1101,26 @@
     }
     function openModal(id) { document.getElementById('toast').classList.remove('show'); document.getElementById(id).classList.remove('hidden'); }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    // Solange ein Fenster offen ist, bleibt die Seite dahinter fest stehen
+    (function scrollLock() {
+      let lockedY = null;
+      const sync = () => {
+        const open = !!document.querySelector('.modal-backdrop:not(.hidden)');
+        const b = document.body;
+        if (open && lockedY === null) {
+          lockedY = window.scrollY;
+          document.documentElement.classList.add('scroll-locked');
+          b.style.position = 'fixed'; b.style.top = `-${lockedY}px`; b.style.left = '0'; b.style.right = '0';
+        } else if (!open && lockedY !== null) {
+          document.documentElement.classList.remove('scroll-locked');
+          b.style.position = ''; b.style.top = ''; b.style.left = ''; b.style.right = '';
+          window.scrollTo(0, lockedY); lockedY = null;
+        }
+      };
+      const obs = new MutationObserver(sync);
+      const watch = () => document.querySelectorAll('.modal-backdrop').forEach(m => obs.observe(m, { attributes: true, attributeFilter: ['class'] }));
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
+    })();
 
     function compressImage(file, cb, max = 520, quality = 0.72) {
       if (!file) return;
@@ -1172,19 +1306,41 @@
     function boostKg(exId) { boost(exId, 'kg'); }
     // "Nicht geschafft" löscht Extras (sonst zählt es als Steigerung) und stoppt den Timer dieser Übung
     function markMissed(exId) {
-      sessionStatus[exId] = { ...exState(exId), status: 'missed', extraKg: 0, extraReps: 0, note: '', done: false };
+      sessionStatus[exId] = { ...exState(exId), status: 'missed', extraKg: 0, extraReps: 0, note: '', setsDone: 0, done: false };
+      setsPickOpen = false;
       const ex = curEx();
       if (ex && ex.id === exId && trainView === 'focus') { stopTicking(); keepAwake(false); tState = 'done'; }
       renderTrain(); toast('Als „nicht geschafft“ markiert');
     }
     function undoStatus(exId) {
-      const wasMissed = exState(exId).status === 'missed';
-      sessionStatus[exId] = { ...exState(exId), status: 'planned', extraKg: 0, extraReps: 0, note: '' };
+      const wasMissed = exState(exId).status === 'missed' || exState(exId).status === 'partial';
+      sessionStatus[exId] = { ...exState(exId), status: 'planned', extraKg: 0, extraReps: 0, note: '', setsDone: undefined };
       const ex = curEx();
       if (wasMissed && ex && ex.id === exId && tState === 'done' && !exState(exId).done) timerReset();
       renderTrain(); toast('Zurückgesetzt');
     }
-    function toggleDone(exId) { const st = exState(exId); sessionStatus[exId] = { ...st, done: !st.done }; renderTrain(); }
+    function toggleDone(exId) {
+      const st = exState(exId);
+      // nicht/teilweise geschafft antippen = doch komplett geschafft
+      if (st.status === 'missed' || st.status === 'partial') {
+        sessionStatus[exId] = { ...st, status: (st.extraKg || st.extraReps) ? 'extra' : 'planned', setsDone: undefined, done: true };
+      } else sessionStatus[exId] = { ...st, done: !st.done };
+      renderTrain();
+    }
+    // Teilerfolg: n von N Sätzen geschafft (0 = nicht geschafft)
+    function setSetsDone(exId, n) {
+      const ex = findExercise(exId); if (!ex) return;
+      if (n <= 0) return markMissed(exId);
+      const total = setsTotal(ex);
+      if (n >= total) { sessionStatus[exId] = { ...exState(exId), status: (exState(exId).extraKg || exState(exId).extraReps) ? 'extra' : 'planned', setsDone: undefined, done: true }; }
+      else sessionStatus[exId] = { ...exState(exId), status: 'partial', setsDone: n, done: false };
+      setsPickOpen = false;
+      const cur = curEx();
+      if (cur && cur.id === exId && trainView === 'focus') { stopTicking(); keepAwake(false); tState = 'done'; }
+      renderTrain(); toast(n >= total ? 'Alle Sätze geschafft' : `${n} von ${total} Sätzen eingetragen`);
+    }
+    var setsPickOpen = false;
+    function toggleSetsPick() { setsPickOpen = !setsPickOpen; renderFocus(); }
     function dismissTrainHint() { state.ui = state.ui || {}; state.ui.trainHintSeen = true; saveState(); renderTrain(); }
     function showImg(title, src, sub) {
       document.getElementById('imgModalTitle').textContent = title;
@@ -1226,7 +1382,12 @@
       return p.length && p.every(x => x === p[0]) ? `${p.length} × ${p[0]}` : `${p.length} Sätze`;
     }
     function effLoad(ex) { const st = exState(ex.id); return st.extraKg ? `${fmtKg(parseKg(ex.load) + st.extraKg)} kg` : (ex.load || ''); }
-    function isFinished(st) { return st.done || st.status === 'missed'; }
+    function isFinished(st) { return st.done || st.status === 'missed' || st.status === 'partial'; }
+    // Wie viele Sätze (bzw. EMOM-Minuten) hat die Übung?
+    function setsTotal(ex) { const m = getMethod(ex.methodId); return m.type === 'emom' ? (m.minutes || 1) : (m.pattern || []).length || 1; }
+    // Geschaffte Sätze laut Status (abgehakt = alle)
+    function setsDoneOf(ex, st) { return st.status === 'missed' ? 0 : st.status === 'partial' ? st.setsDone : setsTotal(ex); }
+    function isFull(st) { return isFinished(st) && st.status !== 'missed' && st.status !== 'partial'; }
     function firstOpenIndex(from) {
       const plan = activePlan(); if (!plan) return -1;
       const n = plan.exercises.length;
@@ -1259,8 +1420,8 @@
       return new Set(state.history.filter(h => histTs(h) >= mon).map(h => dayKey(histTs(h)))).size;
     }
     function itemRow(i) {
-      const icon = i.status === 'missed' ? '<span class="finish-icon fi-miss">✕</span>' : i.improved ? '<span class="finish-icon fi-extra">+</span>' : '<span class="finish-icon fi-ok">✓</span>';
-      const detail = i.status === 'missed' ? 'nicht geschafft' : [i.kg ? fmtKg(i.kg) + ' kg' : '', i.note].filter(Boolean).join(' · ') || 'wie geplant';
+      const icon = i.status === 'missed' ? '<span class="finish-icon fi-miss">✕</span>' : i.status === 'partial' ? `<span class="finish-icon fi-part">${i.setsDone}/${i.setsTotal}</span>` : i.improved ? '<span class="finish-icon fi-extra">+</span>' : '<span class="finish-icon fi-ok">✓</span>';
+      const detail = i.status === 'missed' ? 'nicht geschafft' : [i.kg ? fmtKg(i.kg) + ' kg' : '', i.setsTotal ? `${i.setsDone}/${i.setsTotal} Sätze` : '', i.note, i.moreSets ? 'mehr Sätze als letztes Mal' : ''].filter(Boolean).join(' · ') || 'wie geplant';
       return `<div class="finish-row">${icon}<div style="flex:1; min-width:0;"><div style="font-weight:600;">${esc(i.name)}</div><div class="finish-detail">${esc(detail)}</div></div></div>`;
     }
     // Kalendertag antippen → was an dem Tag trainiert wurde
@@ -1274,7 +1435,7 @@
         const items = h.items || [];
         return `<div class="day-entry">
           <div class="hist-title">${esc(h.planName)}</div>
-          <div class="hist-date">${time} Uhr · ${countLabel(items.length)} · ${h.prCount || 0} gesteigert · ${h.missedCount || 0} nicht geschafft</div>
+          <div class="hist-date">${time} Uhr · ${countLabel(items.length)} · ${h.prCount || 0} gesteigert${h.partialCount ? ` · ${h.partialCount} teilweise` : ''} · ${h.missedCount || 0} nicht geschafft</div>
           ${items.map(itemRow).join('')}
         </div>`;
       }).join('');
@@ -1283,8 +1444,8 @@
     // Nach dem Speichern: kurzer Erfolgs-Moment
     function showSuccess(h, carried) {
       const items = h.items || [];
-      const okN = items.filter(i => i.status !== 'missed').length;
-      document.getElementById('successTitle').textContent = h.prCount ? 'Stark – du hast dich gesteigert' : h.missedCount ? 'Training gespeichert' : 'Alles nach Plan geschafft';
+      const okN = items.filter(i => i.status !== 'missed' && i.status !== 'partial').length;
+      document.getElementById('successTitle').textContent = h.prCount ? 'Stark – du hast dich gesteigert' : (h.missedCount || h.partialCount) ? 'Training gespeichert' : 'Alles nach Plan geschafft';
       document.getElementById('successSub').textContent = `${h.planName} · ${new Date(histTs(h)).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`;
       document.getElementById('successStats').innerHTML = `
         <div class="kpi"><div class="kpi-val">${okN}/${items.length}</div><div class="kpi-lbl">Übungen geschafft</div></div>
@@ -1298,7 +1459,7 @@
       const ex = findExercise(exId), st = { ...exState(exId) };
       if (kind === 'kg') st.extraKg = Math.max(-parseKg(ex && ex.load), (st.extraKg || 0) + delta);
       else st.extraReps = Math.max(-99, (st.extraReps || 0) + delta);
-      st.status = (st.extraKg || st.extraReps) ? 'extra' : 'planned';
+      if (st.status !== 'partial' && st.status !== 'missed') st.status = (st.extraKg || st.extraReps) ? 'extra' : 'planned';
       st.note = buildNote(st);
       sessionStatus[exId] = st; renderTrain();
     }
@@ -1317,14 +1478,19 @@
 
       const n = has ? plan.exercises.length : 0;
       if (activeExIndex >= n) activeExIndex = 0;
-      const doneCount = has ? plan.exercises.filter(e => isFinished(exState(e.id))).length : 0;
-      const allDone = has && doneCount === n;
+      const finishedCount = has ? plan.exercises.filter(e => isFinished(exState(e.id))).length : 0;
+      // gezählt wird nur, was komplett geschafft ist; Teilerfolge füllen den Bogen anteilig
+      const doneCount = has ? plan.exercises.filter(e => isFull(exState(e.id))).length : 0;
+      const partN = has ? plan.exercises.filter(e => exState(e.id).status === 'partial').length : 0;
+      const missN = has ? plan.exercises.filter(e => exState(e.id).status === 'missed').length : 0;
+      const setsFrac = has ? plan.exercises.reduce((a, e) => { const st = exState(e.id); return a + (isFinished(st) ? setsDoneOf(e, st) / setsTotal(e) : 0); }, 0) : 0;
+      const allDone = has && finishedCount === n;
       const started = Object.values(sessionStatus).some(x => x.status !== 'planned' || x.done) || timerBusy();
 
       // Heute schon gespeichert und noch nichts Neues angefangen → "Heute erledigt"
       const restDay = has && !started && state.history.some(h => dayKey(histTs(h)) === dayKey(Date.now()));
       // Bogen
-      const p = restDay ? 1 : n ? doneCount / n : 0;
+      const p = restDay ? 1 : n ? setsFrac / n : 0;
       const arc = document.getElementById('gaugeArc'), track = arc.previousElementSibling;
       track.style.strokeDasharray = `${GAUGE_ARC} ${GAUGE_C}`;
       arc.style.strokeDasharray = `${GAUGE_ARC * p} ${GAUGE_C}`;
@@ -1332,9 +1498,9 @@
       const gp = document.getElementById('gaugePlan');
       gp.textContent = plan ? plan.name : 'Kein Plan';
       document.getElementById('gaugeNum').innerHTML = restDay ? '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>' : `${doneCount}/${n}`;
-      document.getElementById('gaugeLbl').textContent = restDay ? 'Heute erledigt' : allDone ? 'Alles erledigt' : 'Übungen erledigt';
+      document.getElementById('gaugeLbl').textContent = restDay ? 'Heute erledigt' : (allDone && doneCount === n) ? 'Alles geschafft' : 'Übungen geschafft';
       document.getElementById('trainListTitle').textContent = restDay ? 'Nächstes Training' : 'Heute';
-      document.getElementById('gaugeSub').textContent = lastTrainedText();
+      document.getElementById('gaugeSub').textContent = (!restDay && (partN || missN)) ? [partN ? `${partN} teilweise` : '', missN ? `${missN} nicht geschafft` : ''].filter(Boolean).join(' · ') : lastTrainedText();
 
       // Hauptknopf
       const main = document.getElementById('trainMainBtn');
@@ -1354,11 +1520,12 @@
         const m = getMethod(ex.methodId), st = exState(ex.id), id = esc(ex.id);
         const isActive = idx === activeExIndex && !isFinished(st);
         const tag = st.status === 'missed' ? '<span class="tag tag-miss">Nicht geschafft</span>'
+          : st.status === 'partial' ? `<span class="tag tag-part">${st.setsDone}/${setsTotal(ex)} Sätze</span>`
           : st.status === 'extra' ? `<span class="tag tag-extra">${esc(st.note)}</span>`
           : isActive && started ? `<span class="tag tag-now">${timerBusy() ? 'Läuft' : 'Jetzt'}</span>` : '';
         const sub = [m.name, effLoad(ex).replace(/ kg/g, '\u00a0kg')].filter(Boolean).join(' · ');
-        const checkCls = st.done ? 'checked' : st.status === 'missed' ? 'missed' : '';
-        const checkIcon = st.done ? CHECK_SVG : st.status === 'missed' ? '✕' : '';
+        const checkCls = st.done ? 'checked' : st.status === 'missed' ? 'missed' : st.status === 'partial' ? 'partial' : '';
+        const checkIcon = st.done ? CHECK_SVG : st.status === 'missed' ? '✕' : st.status === 'partial' ? `${st.setsDone}/${setsTotal(ex)}` : '';
         return `
           <div class="list-row ${isFinished(st) ? 'is-done' : ''}" onclick="openFocus(${idx})">
             <button type="button" class="ex-check ${checkCls}" aria-label="${esc(ex.name)} ${st.done ? 'als nicht erledigt markieren' : 'als erledigt markieren'}" onclick="event.stopPropagation(); toggleDone('${id}')">${checkIcon}</button>
@@ -1398,8 +1565,11 @@
     // Teile des Timer-Bildschirms, die sich nicht jede Sekunde ändern
     function lastTimeText(name) {
       for (const h of state.history) {
-        const it = (h.items || []).find(i => i.name === name && i.status !== 'missed' && i.kg > 0);
-        if (it) return `Letztes Mal: ${fmtKg(it.kg)} kg · ${shortDate(histTs(h))}`;
+        const it = (h.items || []).find(i => i.name === name);
+        if (!it) continue;
+        if (it.status === 'missed') return `Letztes Mal nicht geschafft · ${shortDate(histTs(h))}`;
+        const sets = it.setsTotal ? `${it.setsDone}/${it.setsTotal} Sätze` : '';
+        return 'Letztes Mal: ' + [it.kg > 0 ? fmtKg(it.kg) + ' kg' : '', sets, shortDate(histTs(h))].filter(Boolean).join(' · ');
       }
       return '';
     }
@@ -1415,8 +1585,16 @@
 
       const base = parseKg(ex.load), kgNow = base + (st.extraKg || 0);
       const sign = n => n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '±0';
-      document.getElementById('focusAdjust').innerHTML = st.status === 'missed'
-        ? `<div class="adjust-status"><span style="color:var(--miss); font-weight:600;">Nicht geschafft</span><button type="button" class="btn-sm btn-ghost" onclick="undoStatus('${id}')">Doch geschafft</button></div>`
+      const total = setsTotal(ex), unit = getMethod(ex.methodId).type === 'emom' ? 'Minuten' : 'Sätze';
+      // Vorschlag: so viele Sätze, wie der Timer schon gezählt hat
+      const preSets = tState === 'rest' || tState === 'paused' ? tSet + 1 : tState === 'done' ? total : tSet;
+      const pick = setsPickOpen ? `
+           <div class="sets-pick">
+             <div class="sets-pick-q">Wie viele ${unit} hast du geschafft?</div>
+             <div class="sets-pick-row">${Array.from({ length: total }, (_, n) => `<button type="button" class="${n === 0 ? 'zero' : ''} ${n === preSets ? 'pre' : ''}" onclick="setSetsDone('${id}', ${n})">${n}/${total}</button>`).join('')}</div>
+           </div>` : '';
+      document.getElementById('focusAdjust').innerHTML = st.status === 'missed' || st.status === 'partial'
+        ? `<div class="adjust-status"><span style="color:${st.status === 'missed' ? 'var(--miss)' : 'var(--warn)'}; font-weight:600;">${st.status === 'missed' ? 'Nicht geschafft' : `${st.setsDone} von ${total} ${unit === 'Sätze' ? 'Sätzen' : unit} geschafft`}</span><button type="button" class="btn-sm btn-ghost" onclick="undoStatus('${id}')">Rückgängig</button></div>`
         : `<div class="section-label"><span>Heute anders als geplant?</span>${st.status === 'extra' ? `<button type="button" class="btn-link" style="padding:0;" onclick="undoStatus('${id}')">Zurücksetzen</button>` : ''}</div>
            <div class="adjust-card">
              <div class="stepper">
@@ -1432,7 +1610,7 @@
                <button type="button" class="step-btn" aria-label="1 Wiederholung mehr" onclick="adjust('${id}', 'reps', 1)">+</button>
              </div>
            </div>
-           <button type="button" class="btn-miss w100" onclick="markMissed('${id}')">Nicht geschafft</button>`;
+           <button type="button" class="btn-miss w100" onclick="toggleSetsPick()">${setsPickOpen ? 'Abbrechen' : 'Nicht alle ' + unit + ' geschafft'}</button>${pick}`;
 
       document.getElementById('focusEquip').innerHTML = (eq || ex.photo) ? `
         <div class="equip-row">
@@ -1561,7 +1739,7 @@
       }
       renderTimer();
     }
-    function timerReset() { stopTicking(); keepAwake(false); tState = 'ready'; tSet = 0; tRemain = 0; }
+    function timerReset() { stopTicking(); keepAwake(false); tState = 'ready'; tSet = 0; tRemain = 0; setsPickOpen = false; }
     function resetTimer() { timerReset(); renderTimer(); }
     function finishExercise(silent) {
       const ex = curEx(); stopTicking(); keepAwake(false); tState = 'done';
@@ -1595,15 +1773,16 @@
       const kgNow = parseKg(ex.load) + (st.extraKg || 0);
       const kgTxt = /\d/.test(ex.load || '') || st.extraKg ? `${fmtKg(kgNow)} kg` : '';
       const inRest = tState === 'rest' || tState === 'paused';
-      const doneSets = tState === 'done' ? (st.status === 'missed' ? 0 : total) : (inRest ? tSet + 1 : tSet);
+      const doneSets = tState === 'done' ? (st.status === 'missed' ? 0 : st.status === 'partial' ? st.setsDone : total) : (inRest ? tSet + 1 : tSet);
       const repsSmall = 'Wdh.' + (kgTxt ? ` · <strong>${esc(kgTxt)}</strong>` : '');
 
       // big = große Zahl im Ring, small/sub = Zeilen darunter, meta = Zeile unter dem Übungsnamen
       let big, small, sub = '', meta, label, icon, ring, ringMode = 'time';
       if (tState === 'done') {
-        const missed = st.status === 'missed';
-        big = missed ? '–' : 'Fertig'; small = missed ? 'Nicht geschafft' : 'Übung erledigt';
-        meta = formatMethod(m); ring = missed ? 0 : 1; icon = ICON.next;
+        const missed = st.status === 'missed', part = st.status === 'partial';
+        big = missed ? '–' : part ? `${st.setsDone}/${total}` : 'Fertig';
+        small = missed ? 'Nicht geschafft' : part ? (isEmom ? 'Minuten geschafft' : 'Sätze geschafft') : 'Übung erledigt';
+        meta = formatMethod(m); ring = missed ? 0 : part ? st.setsDone / total : 1; icon = ICON.next;
         label = firstOpenIndex(activeExIndex) >= 0 ? 'Nächste Übung' : 'Zur Übersicht';
       } else if (isEmom) {
         const left = tState === 'emom' ? secondsLeft() : tState === 'emomPaused' ? tRemain : 60;
@@ -1653,6 +1832,7 @@
       document.getElementById('timerSkipLabel').textContent = inRest ? 'Pause beenden' : isEmom ? 'Minute weiter' : 'Überspringen';
       skip.setAttribute('aria-label', inRest ? 'Pause beenden, nächster Satz' : isEmom ? 'Minute überspringen' : 'Satz überspringen');
       skip.disabled = tState === 'done';
+      skip.parentElement.style.visibility = inRest ? '' : 'hidden';
       const current = tState === 'set' || tState === 'emom' ? tSet : -1;
       document.getElementById('setDots').innerHTML = total <= 15
         ? Array.from({ length: total }, (_, i) => `<span class="set-dot ${i < doneSets ? 'done' : (i === current ? 'current' : '')}"></span>`).join('')
@@ -1670,20 +1850,21 @@
     function openFinishSheet() {
       const plan = activePlan();
       if (!plan || !plan.exercises.length) return toast('Dieser Plan hat keine Übungen');
-      let extra = 0, missed = 0, open = 0;
+      let extra = 0, missed = 0, open = 0, partial = 0;
       const rows = plan.exercises.map(ex => {
         const st = exState(ex.id);
+        if (st.status === 'partial') partial++;
         if (st.status === 'extra' && (st.extraKg > 0 || st.extraReps > 0)) extra++;
         if (st.status === 'missed') missed++;
         if (!st.done && st.status === 'planned') open++;
-        const icon = st.status === 'missed' ? '<span class="finish-icon fi-miss">✕</span>' : st.status === 'extra' ? `<span class="finish-icon fi-extra">${(st.extraKg > 0 || st.extraReps > 0) ? '+' : '−'}</span>` : '<span class="finish-icon fi-ok">✓</span>';
-        const detail = st.status === 'missed' ? 'nicht geschafft' : st.status === 'extra' ? esc(st.note) : 'wie geplant' + (ex.load ? ' · ' + esc(ex.load) : '');
+        const icon = st.status === 'missed' ? '<span class="finish-icon fi-miss">✕</span>' : st.status === 'partial' ? `<span class="finish-icon fi-part">${st.setsDone}/${setsTotal(ex)}</span>` : st.status === 'extra' ? `<span class="finish-icon fi-extra">${(st.extraKg > 0 || st.extraReps > 0) ? '+' : '−'}</span>` : '<span class="finish-icon fi-ok">✓</span>';
+        const detail = st.status === 'missed' ? 'nicht geschafft' : st.status === 'partial' ? `${st.setsDone} von ${setsTotal(ex)} Sätzen` + (st.note ? ' · ' + esc(st.note) : '') : st.status === 'extra' ? esc(st.note) : 'wie geplant' + (ex.load ? ' · ' + esc(ex.load) : '');
         return `<div class="finish-row">${icon}<div style="flex:1; min-width:0;"><div style="font-weight:600;">${esc(ex.name)}</div><div class="finish-detail">${detail}</div></div></div>`;
       }).join('');
       document.getElementById('finishList').innerHTML = rows;
       const n = plan.exercises.length;
       document.getElementById('finishSub').innerHTML =
-        `${countLabel(n)} · ${extra} gesteigert · ${missed} nicht geschafft` +
+        `${countLabel(n)} · ${extra} gesteigert${partial ? ` · ${partial} teilweise` : ''} · ${missed} nicht geschafft` +
         (open ? `<br>${open === 1 ? '1 Übung ist nicht abgehakt – sie zählt' : open + ' Übungen sind nicht abgehakt – sie zählen'} als „wie geplant“.` : '');
       const carry = plan.exercises.filter(ex => { const st = exState(ex.id); return st.status === 'extra' && st.extraKg !== 0; });
       document.getElementById('finishCarry').innerHTML = carry.length ? `
@@ -1699,24 +1880,35 @@
     }
     function confirmFinish() {
       const plan = activePlan(); if (!plan) return;
-      let plannedCount = 0, missedCount = 0, extraCount = 0, prCount = 0;
+      let plannedCount = 0, missedCount = 0, extraCount = 0, prCount = 0, partialCount = 0;
       const items = plan.exercises.map(ex => {
         const st = exState(ex.id);
+        const sTotal = setsTotal(ex), sDone = setsDoneOf(ex, st);
+        // Vergleich mit dem letzten Mal: mehr Sätze geschafft?
+        let prevSets = null;
+        for (const h of state.history) { const pi = (h.items || []).find(i => i.name === ex.name); if (pi) { prevSets = pi.setsTotal ? pi.setsDone / pi.setsTotal : (pi.status === 'missed' ? 0 : 1); break; } }
+        const moreSets = prevSets !== null && sDone / sTotal > prevSets;
         const effectiveKg = parseKg(ex.load) + (st.extraKg || 0);
         let prevBest = 0;
         state.history.forEach(h => (h.items || []).forEach(i => { if (i.name === ex.name && i.status !== 'missed' && i.kg > prevBest) prevBest = i.kg; }));
-        const improved = st.status !== 'missed' && ((st.extraKg > 0) || (st.extraReps > 0) || (prevBest > 0 && effectiveKg > prevBest));
+        const improved = st.status !== 'missed' && ((st.extraKg > 0) || (st.extraReps > 0) || (prevBest > 0 && effectiveKg > prevBest) || moreSets);
         if (improved) prCount++;
         if (st.status === 'planned') plannedCount++;
         if (st.status === 'missed') missedCount++;
         if (st.status === 'extra') extraCount++;
-        return { name: ex.name, kg: effectiveKg, status: st.status, note: st.note, improved, mismatch: !!ex.mismatch, mismatchNote: ex.mismatchNote || '' };
+        if (st.status === 'partial') partialCount++;
+        // Wiederholungen der geschafften Sätze (inkl. ± Wdh. pro Satz) → bewegtes Gewicht
+        const m = getMethod(ex.methodId);
+        const plannedReps = m.type === 'emom' ? Array(m.minutes || 1).fill(m.reps || 0) : (m.pattern || []);
+        const repsList = plannedReps.slice(0, sDone).map(r => Math.max(0, r + (st.extraReps || 0)));
+        const vol = Math.round(repsList.reduce((a, b) => a + b, 0) * effectiveKg * 10) / 10;
+        return { name: ex.name, kg: effectiveKg, status: st.status, note: st.note, improved, moreSets, setsDone: sDone, setsTotal: sTotal, repsList, vol, mismatch: !!ex.mismatch, mismatchNote: ex.mismatchNote || '' };
       });
       const now = Date.now();
       state.history.unshift({
         id: 'h_' + now, ts: now,
         date: new Date(now).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
-        planName: plan.name, plannedCount, missedCount, extraCount, prCount, items
+        planId: plan.id, planName: plan.name, plannedCount, missedCount, extraCount, partialCount, prCount, items
       });
       const carried = [];
       document.querySelectorAll('#finishCarry input[type=checkbox]:checked').forEach(cb => {
@@ -1859,7 +2051,7 @@
       draftExPhoto = ex ? (ex.photo || '') : '';
       updatePhotoUi();
       const eq = ex ? getEquip(ex.equipId) : null;
-      document.getElementById('showAllEquipChk').checked = !!(eq && !matchesMuscle(eq.name, exSheetMuscle));
+      document.getElementById('showAllEquipChk').checked = !!(eq && !eqFits(eq, exSheetMuscle));
       renderMuscleChips(); renderSuggestions();
       renderEquipSelectOptions(ex ? (ex.equipId || '') : undefined);
       checkNameMatch();
@@ -1903,7 +2095,7 @@
     }
     function renderEquipSelectOptions(selectedId) {
       const showAll = document.getElementById('showAllEquipChk').checked;
-      const matching = state.equipment.filter(e => matchesMuscle(e.name, exSheetMuscle));
+      const matching = state.equipment.filter(e => eqFits(e, exSheetMuscle));
       const list = showAll ? state.equipment : matching;
       const sel = document.getElementById('exEquipSelect');
       const keep = selectedId !== undefined ? selectedId : sel.value;
@@ -1918,7 +2110,7 @@
     }
     function checkDraftMuscleMatch() {
       const eq = getEquip(document.getElementById('exEquipSelect').value);
-      const fits = !eq || matchesMuscle(eq.name, exSheetMuscle);
+      const fits = !eq || eqFits(eq, exSheetMuscle);
       document.getElementById('draftMismatchBox').classList.toggle('hidden', fits);
     }
     function updatePhotoUi() {
@@ -1936,7 +2128,7 @@
       if (other.length && !confirm(`„${name}“ klingt nach ${other.join(' / ')}, nicht nach ${exSheetMuscle}. Trotzdem so speichern?`)) return;
       const eqId = document.getElementById('exEquipSelect').value;
       const eq = getEquip(eqId);
-      const fits = !eq || matchesMuscle(eq.name, exSheetMuscle);
+      const fits = !eq || eqFits(eq, exSheetMuscle);
       const data = {
         id: editingExId || ('e_' + Date.now()), name, muscle: exSheetMuscle, equipId: eqId,
         load: (v => /^\d+(?:[.,]\d+)?$/.test(v) ? v + ' kg' : v)(document.getElementById('exLoadInput').value.trim()),
@@ -1957,20 +2149,38 @@
     }
 
     // --- EQUIPMENT ---
-    function handleNewEquipPhoto(ev) { compressImage(ev.target.files[0], url => { newEquipPhoto = url; toast('Foto bereit'); }); }
+    // Muskelgruppe eines Geräts: fest gewählt, sonst aus dem Namen erraten (ältere Geräte)
+    function eqMuscle(eq) { return (eq && eq.muscle) || (eq ? MUSCLES.find(m => matchesMuscle(eq.name, m)) : '') || ''; }
+    function eqFits(eq, muscle) { return eq.muscle ? eq.muscle === muscle : matchesMuscle(eq.name, muscle); }
+    var eqSheetMuscle = "";
+    function renderEqMuscleChips() {
+      document.getElementById('eqMuscleChips').innerHTML = MUSCLES.map(m =>
+        `<button type="button" class="chip ${m === eqSheetMuscle ? 'selected' : ''}" onclick="eqSheetMuscle='${m}'; renderEqMuscleChips()">${m}</button>`).join('');
+    }
+    function handleNewEquipPhoto(ev) {
+      compressImage(ev.target.files[0], url => { newEquipPhoto = url; document.getElementById('eqPhotoLabel').textContent = 'Foto ausgewählt ✓ – ändern'; });
+    }
     function saveEquipment() {
-      const name = document.getElementById('eqName').value.trim(); if (!name) return toast('Name fehlt');
-      state.equipment.push({ id: 'eq_' + Date.now(), name, setting: document.getElementById('eqSetting').value.trim(), img: newEquipPhoto || svgData(name) });
+      const name = document.getElementById('eqName').value.trim();
+      if (!eqSheetMuscle) return toast('Wähle zuerst eine Muskelgruppe');
+      if (!name) { document.getElementById('eqName').focus(); return toast('Gib dem Gerät einen Namen'); }
+      state.equipment.push({ id: 'eq_' + Date.now(), name, muscle: eqSheetMuscle, setting: document.getElementById('eqSetting').value.trim(), img: newEquipPhoto || svgData(name) });
       document.getElementById('eqName').value = ''; document.getElementById('eqSetting').value = ''; newEquipPhoto = '';
+      document.getElementById('eqPhotoInput').value = ''; document.getElementById('eqPhotoLabel').textContent = 'Foto vom Gerät hinzufügen';
       saveState(); renderAll(); toast('Gerät gespeichert');
     }
     function renderEquip() {
-      document.getElementById('equipCatalogList').innerHTML = state.equipment.map(e => `
-        <div style="display:flex; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid var(--border);">
-          <img src="${esc(e.img)}" style="width:44px; height:44px; border-radius:10px; object-fit:cover;" />
-          <div><strong>${esc(e.name)}</strong><div style="font-size:0.75rem; color:var(--muted);">${esc(e.setting)}</div></div>
-        </div>
-      `).join('');
+      if (document.getElementById('eqMuscleChips')) renderEqMuscleChips();
+      const groups = {};
+      state.equipment.forEach(e => { const m = eqMuscle(e) || 'Ohne Muskelgruppe'; (groups[m] = groups[m] || []).push(e); });
+      const order = [...MUSCLES, 'Ohne Muskelgruppe'].filter(m => groups[m]);
+      document.getElementById('equipCatalogList').innerHTML = order.map(m => `
+        <div class="eq-muscle">${esc(m)}</div>
+        ${groups[m].map(e => `
+          <div class="eq-row">
+            <img src="${esc(e.img)}" alt="" />
+            <div class="eq-txt"><strong>${esc(e.name)}</strong>${e.setting ? `<small>${esc(e.setting)}</small>` : ''}</div>
+          </div>`).join('')}`).join('');
     }
 
     // --- METHODEN ---
@@ -2005,7 +2215,7 @@
       }).join('');
     }
     function parsePattern(str) {
-      const parts = String(str || '').split(/[,;\s]+/).filter(Boolean);
+      const parts = String(str || '').split(/[,;.\s]+/).filter(Boolean);
       const nums = parts.map(Number);
       return parts.length && parts.length <= 20 && nums.every(n => Number.isInteger(n) && n > 0 && n <= 100) ? nums : null;
     }
@@ -2054,7 +2264,7 @@
       if (methodType === 'pattern') {
         const raw = document.getElementById('mPattern').value;
         const nums = parsePattern(raw);
-        showErr('mPatternErr', !nums && (strict || raw.trim()) ? 'Nur ganze Zahlen mit Komma getrennt, z. B. 8, 8, 8' : '');
+        showErr('mPatternErr', !nums && (strict || raw.trim()) ? 'Zahlen mit Komma oder Leerzeichen trennen, z. B. 8, 8, 8' : '');
         document.getElementById('mPatternPreview').textContent = nums ? `= ${nums.length} ${nums.length === 1 ? 'Satz' : 'Sätze'}, insgesamt ${nums.reduce((a, b) => a + b, 0)} Wiederholungen` : '';
         ok = ok && !!nums;
       }
@@ -2095,32 +2305,246 @@
       const last = pts[pts.length - 1];
       return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/><circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2.8" fill="var(--gold)"/></svg>`;
     }
+    // ===== Bewegtes Gewicht (Gewicht × Wiederholungen) =====
+    const fmtVol = n => Math.round(n).toLocaleString('de-DE') + '\u00a0kg';
+    // Für ältere Einträge ohne gespeicherte Wiederholungen: aus dem Plan schätzen
+    function itemReps(it, h) {
+      if (Array.isArray(it.repsList)) return it.repsList;
+      if (it.status === 'missed') return [];
+      const plans = [...state.plans].sort((a, b) => ((b.id === h.planId || b.name === h.planName) ? 1 : 0) - ((a.id === h.planId || a.name === h.planName) ? 1 : 0));
+      let ex = null; for (const p of plans) { ex = p.exercises.find(e => e.name === it.name); if (ex) break; }
+      if (!ex) return [];
+      const m = getMethod(ex.methodId);
+      const planned = m.type === 'emom' ? Array(m.minutes || 1).fill(m.reps || 0) : (m.pattern || []);
+      const done = it.setsTotal ? it.setsDone : planned.length;
+      return planned.slice(0, done);
+    }
+    function itemVol(it, h) { return typeof it.vol === 'number' ? it.vol : itemReps(it, h).reduce((a, b) => a + b, 0) * (it.kg || 0); }
+    function histVol(h) { return (h.items || []).reduce((a, it) => a + itemVol(it, h), 0); }
+    function weekStart(ts) { const d = new Date(ts); const dow = (d.getDay() + 6) % 7; return new Date(d.getFullYear(), d.getMonth(), d.getDate() - dow).getTime(); }
+    function isoWeek(ts) {
+      const d = new Date(ts); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7);
+      const w1 = new Date(d.getFullYear(), 0, 4);
+      return 1 + Math.round(((d - w1) / 864e5 - 3 + (w1.getDay() + 6) % 7) / 7);
+    }
+    function histPlanKey(h) { const p = state.plans.find(x => x.id === h.planId) || state.plans.find(x => x.name === h.planName); return p ? p.id : 'name:' + h.planName; }
+
+    var progView = 'week', progPlan = '', progWeeks = 8, progSel = null;
+    function setProgView(v) { progView = v; progSel = null; renderProgress(); }
+    function setProgPlan(v) { progPlan = v; progSel = null; renderProgress(); }
+    function setProgRange(n) { progWeeks = n; progSel = null; renderProgress(); }
+    function selectProgPoint(i) { progSel = i; renderProgress(); }
+    var histOpen = false;
+    function toggleHistory() {
+      histOpen = !histOpen;
+      document.getElementById('historyList').classList.toggle('hidden', !histOpen);
+      document.getElementById('histToggle').setAttribute('aria-expanded', histOpen);
+    }
+
+    // Glatte Kurve ohne Überschwinger (monotone kubische Interpolation)
+    function smoothPath(pts) {
+      const n = pts.length; if (n < 2) return '';
+      if (n === 2) return `M${pts[0][0]},${pts[0][1]} L${pts[1][0]},${pts[1][1]}`;
+      const dx = [], dy = [], m = [], t = [];
+      for (let i = 0; i < n - 1; i++) { dx[i] = pts[i + 1][0] - pts[i][0]; dy[i] = pts[i + 1][1] - pts[i][1]; m[i] = dy[i] / dx[i]; }
+      t[0] = m[0]; t[n - 1] = m[n - 2];
+      for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+      for (let i = 0; i < n - 1; i++) {
+        if (m[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; }
+        const a = t[i] / m[i], b = t[i + 1] / m[i], h = a * a + b * b;
+        if (h > 9) { const k = 3 / Math.sqrt(h); t[i] = k * a * m[i]; t[i + 1] = k * b * m[i]; }
+      }
+      let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+      for (let i = 0; i < n - 1; i++) {
+        const c1x = pts[i][0] + dx[i] / 3, c1y = pts[i][1] + t[i] * dx[i] / 3;
+        const c2x = pts[i + 1][0] - dx[i] / 3, c2y = pts[i + 1][1] - t[i + 1] * dx[i] / 3;
+        d += ` C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${pts[i + 1][0].toFixed(1)},${pts[i + 1][1].toFixed(1)}`;
+      }
+      return d;
+    }
+    function niceStep(max) {
+      const raw = max / 3, p = Math.pow(10, Math.floor(Math.log10(raw || 1))), f = raw / p;
+      return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+    }
+    // data: [{label, val, tip}] – sel: Index des markierten Punkts
+    function volChartSvg(data, sel) {
+      const W = 340, H = 214, L = 52, R = 14, T = 50, B = 30, base = H - B;
+      const max = Math.max(...data.map(d => d.val), 0);
+      if (!max) return `<div class="vol-empty">Noch kein bewegtes Gewicht in diesem Zeitraum.<br>Schließe ein Training mit Gewicht ab.</div>`;
+      const step = niceStep(max * 1.1), top = step * Math.ceil(max * 1.1 / step);
+      const n = data.length, xs = i => n === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (n - 1);
+      const ys = v => base - v / top * (base - T);
+      const pts = data.map((d, i) => [xs(i), ys(d.val)]);
+      const filled = data.filter(d => d.val > 0), avg = filled.length ? filled.reduce((a, d) => a + d.val, 0) / filled.length : 0;
+      const everyN = Math.ceil(n / 8);
+      let g = '';
+      for (let v = 0; v <= top + 0.001; v += step) {
+        const y = ys(v).toFixed(1);
+        g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--line)" ${v ? 'stroke-dasharray="2 4"' : ''}/>`;
+        g += `<text x="${L - 6}" y="${(+y + 3.5).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="9.5">${Math.round(v).toLocaleString('de-DE')}</text>`;
+      }
+      g += `<text x="${L - 6}" y="${T - 16}" text-anchor="end" fill="var(--muted)" font-size="9.5">kg</text>`;
+      data.forEach((d, i) => {
+        if (i % everyN && i !== n - 1) return;
+        g += `<line x1="${xs(i).toFixed(1)}" x2="${xs(i).toFixed(1)}" y1="${T}" y2="${base}" stroke="var(--line)" stroke-dasharray="3 4"/>`;
+        g += `<text x="${xs(i).toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="9.5" ${i === sel ? 'fill="var(--gold)" font-weight="700"' : 'fill="var(--muted)"'}>${esc(d.label)}</text>`;
+      });
+      const line = smoothPath(pts);
+      const area = n > 1 ? `${line} L${pts[n - 1][0].toFixed(1)},${base} L${pts[0][0].toFixed(1)},${base} Z` : '';
+      const avgY = ys(avg).toFixed(1);
+      const sp = pts[sel], tip = data[sel].tip, tw = Math.max(92, tip.length * 5.9 + 18);
+      const tx = Math.min(W - R - tw, Math.max(L, sp[0] - tw / 2)), ty = 4;
+      return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bewegtes Gewicht im Verlauf">
+        <defs><linearGradient id="volGrad" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--gold)" stop-opacity=".34"/><stop offset="1" stop-color="var(--gold)" stop-opacity="0"/></linearGradient></defs>
+        ${g}
+        ${avg ? `<line x1="${L}" x2="${W - R}" y1="${avgY}" y2="${avgY}" stroke="var(--muted)" stroke-opacity=".7" stroke-dasharray="5 4"/>` : ''}
+        ${area ? `<path d="${area}" fill="url(#volGrad)"/>` : ''}
+        ${n > 1 ? `<path d="${line}" fill="none" stroke="var(--gold)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+        ${pts.map((p, i) => i === sel ? '' : `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${n > 12 ? 2.5 : 3.5}" fill="var(--surface)" stroke="var(--gold)" stroke-width="2"/>`).join('')}
+        <line x1="${sp[0].toFixed(1)}" x2="${sp[0].toFixed(1)}" y1="26" y2="${(sp[1] - 7).toFixed(1)}" stroke="var(--gold)" stroke-opacity=".55" stroke-dasharray="2 3"/>
+        <circle cx="${sp[0].toFixed(1)}" cy="${sp[1].toFixed(1)}" r="6" fill="var(--gold)" stroke="var(--surface)" stroke-width="2.5"/>
+        <g pointer-events="none" transform="translate(${tx.toFixed(1)},${ty.toFixed(1)})"><rect width="${tw.toFixed(1)}" height="22" rx="11" fill="var(--surface-2)" stroke="var(--gold)"/><text x="${(tw / 2).toFixed(1)}" y="15" text-anchor="middle" fill="var(--gold)" font-size="10.5" font-weight="700">${esc(tip)}</text></g>
+        ${pts.map((p, i) => `<rect class="pt" x="${(p[0] - (W - L - R) / Math.max(1, n - 1) / 2).toFixed(1)}" y="${T - 10}" width="${((W - L - R) / Math.max(1, n - 1)).toFixed(1)}" height="${base - T + 30}" fill="transparent" onclick="selectProgPoint(${i})"><title>${esc(data[i].tip)}</title></rect>`).join('')}
+      </svg>`;
+    }
+    function volChip(cur, prev, toTxt, sameTxt) {
+      if (!prev) return '';
+      const d = cur - prev;
+      if (Math.abs(d) < 0.5) return `<span class="vol-chip flat">gleich wie ${sameTxt}</span>`;
+      return `<span class="vol-chip ${d > 0 ? 'up' : 'down'}">${d > 0 ? '↗ +' : '↘ −'}${fmtVol(Math.abs(d))} ${toTxt}</span>`;
+    }
+    function setsText(it, h) {
+      const reps = itemReps(it, h), n = reps.length;
+      if (it.status === 'missed' || !n) return 'nicht geschafft';
+      const kg = it.kg ? ` × ${fmtKg(it.kg)}\u00a0kg` : '';
+      const satz = n === 1 ? 'Satz' : 'Sätze';
+      return reps.every(r => r === reps[0]) ? `${n} ${satz} × ${reps[0]} Wdh.${kg}` : `${n} ${satz} · ${reps.reduce((a, b) => a + b, 0)} Wdh.${kg}`;
+    }
+
+    function renderVolume() {
+      const hist = state.history;
+      document.getElementById('segWeek').setAttribute('aria-selected', progView === 'week');
+      document.getElementById('segTrain').setAttribute('aria-selected', progView === 'train');
+      document.getElementById('progPlanRow').classList.toggle('hidden', progView !== 'train');
+      document.getElementById('progWeekView').classList.toggle('hidden', progView !== 'week');
+      document.getElementById('progTrainView').classList.toggle('hidden', progView !== 'train');
+      const lbl = document.getElementById('volHeroLbl'), num = document.getElementById('volHeroNum'), chip = document.getElementById('volHeroChip');
+      const big = v => { const t = Math.round(v).toLocaleString('de-DE'); return `${t}<small>kg</small>`; };
+
+      if (progView === 'week') {
+        document.getElementById('volChartTitle').textContent = 'Wochenkurve';
+        document.getElementById('volRange').innerHTML = [8, 26].map(n => `<button type="button" class="${progWeeks === n ? 'on' : ''}" onclick="setProgRange(${n})">${n === 8 ? '8 Wochen' : '6 Monate'}</button>`).join('');
+        const thisWeek = weekStart(Date.now()), weeks = [];
+        for (let i = progWeeks - 1; i >= 0; i--) {
+          const d = new Date(thisWeek); d.setDate(d.getDate() - 7 * i);
+          const ws = d.getTime(), we = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7).getTime();
+          const hs = hist.filter(h => histTs(h) >= ws && histTs(h) < we);
+          weeks.push({ ws, hs, val: hs.reduce((a, h) => a + histVol(h), 0), kw: isoWeek(ws) });
+        }
+        const firstIdx = weeks.findIndex(x => x.val > 0);
+        if (firstIdx > 0) weeks.splice(0, Math.min(firstIdx, weeks.length - 2));
+        const sel = progSel === null || progSel >= weeks.length ? weeks.length - 1 : progSel;
+        const w = weeks[sel], prev = weeks[sel - 1];
+        const fw = weeks.filter(x => x.val > 0);
+        document.getElementById('volAvg').innerHTML = fw.length > 1 ? `<i></i>Ø <b>${fmtVol(fw.reduce((a, x) => a + x.val, 0) / fw.length)}</b> pro Woche` : '';
+        lbl.textContent = `Bewegtes Gewicht · ${sel === weeks.length - 1 ? 'diese Woche' : 'Woche'} (KW ${w.kw})`;
+        num.innerHTML = big(w.val);
+        chip.innerHTML = prev ? volChip(w.val, prev.val, 'zur Vorwoche', 'in der Vorwoche') : '';
+        document.getElementById('volChart').innerHTML = volChartSvg(weeks.map(x => ({ label: 'KW ' + x.kw, val: x.val, tip: `KW ${x.kw} · ${Math.round(x.val).toLocaleString('de-DE')} kg` })), sel);
+        // Kacheln + Trainings der gewählten Woche
+        document.getElementById('kpiWorkouts').textContent = w.hs.length;
+        const best = Math.max(...weeks.map(x => x.val), 0);
+        document.getElementById('kpiBest').textContent = best ? fmtVol(best) : '–';
+        document.getElementById('kpiPRs').textContent = w.hs.reduce((a, h) => a + (h.prCount || 0), 0);
+        document.getElementById('weekListLbl').textContent = sel === weeks.length - 1 ? 'Diese Woche' : `KW ${w.kw}`;
+        document.getElementById('weekTrainings').innerHTML = w.hs.length ? '<div class="list-group">' + w.hs.map(h => `
+          <div class="wk-row">
+            <div style="min-width:0;"><div class="wk-date">${new Date(histTs(h)).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' })}</div><div class="wk-plan">${esc(h.planName)}</div></div>
+            <div class="wk-kg">${fmtVol(histVol(h))}</div>
+          </div>`).join('') + '</div>' : `<div class="empty-box">In dieser Woche wurde noch kein Training gespeichert.</div>`;
+        return;
+      }
+
+      // --- Pro Training ---
+      const keys = [];
+      state.plans.forEach(p => keys.push({ key: p.id, name: p.name }));
+      hist.forEach(h => { const k = histPlanKey(h); if (!keys.some(x => x.key === k)) keys.push({ key: k, name: h.planName + ' (gelöscht)' }); });
+      if (!progPlan || !keys.some(k => k.key === progPlan)) progPlan = state.activePlanId && keys.some(k => k.key === state.activePlanId) ? state.activePlanId : (keys[0] ? keys[0].key : '');
+      const selEl = document.getElementById('progPlanSelect');
+      selEl.innerHTML = keys.map(k => `<option value="${esc(k.key)}">${esc(k.name)}</option>`).join('');
+      selEl.value = progPlan;
+      document.getElementById('progPlanName').textContent = (keys.find(k => k.key === progPlan) || {}).name || '–';
+      document.getElementById('volChartTitle').textContent = 'Pro Training';
+      const all = hist.filter(h => histPlanKey(h) === progPlan).slice().sort((a, b) => histTs(a) - histTs(b));
+      const list = all.slice(-8);
+      document.getElementById('volRange').innerHTML = list.length ? `<span>Letzte ${list.length} ${list.length === 1 ? 'Training' : 'Trainings'}</span>` : '';
+      if (!list.length) {
+        lbl.textContent = 'Noch kein Training mit diesem Plan';
+        num.innerHTML = big(0); chip.innerHTML = '';
+        document.getElementById('volAvg').innerHTML = '';
+        document.getElementById('volChart').innerHTML = `<div class="vol-empty">Schließe ein Training mit diesem Plan ab –<br>dann erscheint hier deine Kurve.</div>`;
+        document.getElementById('trainListLbl').textContent = 'Übungen in diesem Training';
+        document.getElementById('trainExercises').innerHTML = '';
+        return;
+      }
+      const sel = progSel === null || progSel >= list.length ? list.length - 1 : progSel;
+      const h = list[sel], prevH = all[all.indexOf(h) - 1], v = histVol(h);
+      const dateLong = new Date(histTs(h)).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' });
+      lbl.textContent = `${sel === list.length - 1 ? 'Letztes Training' : 'Training'} · ${dateLong}`;
+      num.innerHTML = big(v);
+      chip.innerHTML = prevH ? volChip(v, histVol(prevH), 'zum vorigen Mal', 'beim vorigen Mal') : '';
+      document.getElementById('volAvg').innerHTML = list.length > 1 ? `<i></i>Ø <b>${fmtVol(list.reduce((a, x) => a + histVol(x), 0) / list.length)}</b> pro Training` : '';
+      document.getElementById('volChart').innerHTML = volChartSvg(list.map(x => ({ label: shortDate(histTs(x)), val: histVol(x), tip: `${shortDate(histTs(x))} · ${Math.round(histVol(x)).toLocaleString('de-DE')} kg` })), sel);
+      document.getElementById('trainListLbl').textContent = `Übungen in diesem Training · ${shortDate(histTs(h))}`;
+      const items = (h.items || []).map(it => ({ it, vol: itemVol(it, h) })).sort((a, b) => b.vol - a.vol);
+      const prevItem = name => prevH && (prevH.items || []).find(i => i.name === name);
+      document.getElementById('trainExercises').innerHTML = '<div class="list-group">' + items.map(({ it, vol }) => {
+        const share = v ? Math.round(vol / v * 100) : 0;
+        const pi = prevItem(it.name), pv = pi ? itemVol(pi, prevH) : null, d = pv === null ? 0 : vol - pv;
+        const delta = pv !== null && Math.abs(d) >= 0.5 ? `<span class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '↑' : '↓'} ${fmtVol(Math.abs(d))}</span> · ` : '';
+        const noKg = !it.kg && it.status !== 'missed';
+        return `<div class="tx-row">
+          <div class="tx-top"><span class="tx-name">${esc(it.name)}</span><span class="tx-kg">${it.status === 'missed' ? '–' : noKg ? 'ohne Gewicht' : fmtVol(vol)}</span></div>
+          <div class="tx-sub"><span>${esc(setsText(it, h))}</span><span>${noKg || it.status === 'missed' ? '' : delta + share + '\u00a0%'}</span></div>
+          ${noKg || it.status === 'missed' ? '' : `<div class="tx-bar"><i style="width:${share}%"></i></div>`}
+        </div>`;
+      }).join('') + `<div class="tx-total"><span>Gesamt bewegt</span><b>${fmtVol(v)}</b></div></div>`;
+    }
+
     function renderProgress() {
+      renderVolume();
+      const hc = state.history.length;
+      document.getElementById('histCount').textContent = hc ? `· ${hc} ${hc === 1 ? 'Training' : 'Trainings'}` : '';
+      document.getElementById('histToggle').classList.toggle('hidden', !hc);
+      document.getElementById('historyList').classList.toggle('hidden', !histOpen);
+      document.getElementById('histToggle').setAttribute('aria-expanded', histOpen);
       const hist = state.history;
       const now = Date.now();
       let prs = 0, total = 0, ok = 0;
       hist.forEach(h => {
         prs += (h.prCount || 0);
-        total += (h.plannedCount || 0) + (h.missedCount || 0) + (h.extraCount || 0);
-        ok += (h.plannedCount || 0) + (h.extraCount || 0);
+        const its = h.items || [];
+        if (its.some(i => i.setsTotal)) {
+          // neue Einträge: nach Sätzen gewichtet (2/3 Sätze zählt 2/3)
+          its.forEach(i => { total += 1; ok += i.setsTotal ? i.setsDone / i.setsTotal : (i.status === 'missed' ? 0 : 1); });
+        } else {
+          total += (h.plannedCount || 0) + (h.missedCount || 0) + (h.extraCount || 0);
+          ok += (h.plannedCount || 0) + (h.extraCount || 0);
+        }
       });
-      document.getElementById('kpiWorkouts').textContent = hist.length;
-      document.getElementById('kpiWeek').textContent = hist.filter(h => now - histTs(h) < 7 * 864e5).length;
-      document.getElementById('kpiPRs').textContent = prs;
-      document.getElementById('progressSub').textContent = total
-        ? `Du hast ${Math.round(ok / total * 100)} % deiner geplanten Übungen geschafft.`
-        : 'Hier siehst du, wie sich deine Gewichte entwickeln.';
 
       // Pro Übung: Gewichtsverlauf (älteste zuerst)
       const byName = new Map();
       [...hist].reverse().forEach(h => (h.items || []).forEach(i => {
         if (!byName.has(i.name)) byName.set(i.name, []);
-        byName.get(i.name).push({ ts: histTs(h), kg: i.kg || 0, status: i.status });
+        byName.get(i.name).push({ ts: histTs(h), kg: i.kg || 0, status: i.status, sd: i.setsDone, st: i.setsTotal });
       }));
       const exList = [...byName.entries()].map(([name, arr]) => {
         const doneArr = arr.filter(a => a.status !== 'missed');
         const kgs = doneArr.map(a => a.kg).filter(k => k > 0);
-        return { name, count: doneArr.length, missed: arr.length - doneArr.length, planKg: arr[arr.length - 1].kg || 0, kgs, lastTs: arr[arr.length - 1].ts };
+        const setsOf = a => a.st ? { d: a.sd, t: a.st } : a.status === 'missed' ? { d: 0, t: 0 } : null;
+        const last = setsOf(arr[arr.length - 1]), prev = arr.length > 1 ? setsOf(arr[arr.length - 2]) : null;
+        return { name, count: doneArr.filter(a => a.status !== 'partial').length, partial: doneArr.filter(a => a.status === 'partial').length, missed: arr.length - doneArr.length, planKg: arr[arr.length - 1].kg || 0, kgs, lastTs: arr[arr.length - 1].ts, last, prev };
       }).sort((a, b) => b.lastTs - a.lastTs);
 
       document.getElementById('exerciseProgress').innerHTML = exList.length ? '<div class="list-group">' + exList.map(e => {
@@ -2131,7 +2555,8 @@
           <div class="prog-card">
             <div class="prog-left">
               <div class="prog-name">${esc(e.name)}</div>
-              <div class="prog-meta">${e.count ? e.count + '× geschafft' : 'noch nicht geschafft'}${e.count && e.missed ? ` · ${e.missed}× nicht` : ''} · zuletzt ${shortDate(e.lastTs)}</div>
+              <div class="prog-meta">${e.count ? e.count + '× geschafft' : (e.partial ? '' : 'noch nicht geschafft')}${e.partial ? `${e.count ? ' · ' : ''}${e.partial}× teilweise` : ''}${(e.count || e.partial) && e.missed ? ` · ${e.missed}× nicht` : ''} · zuletzt ${shortDate(e.lastTs)}</div>
+              ${e.last && e.last.t ? `<div class="prog-meta">Sätze: ${e.prev && e.prev.t ? `${e.prev.d}/${e.prev.t} → ` : ''}<strong>${e.last.d}/${e.last.t}</strong>${e.prev && e.prev.t && e.last.d / e.last.t > e.prev.d / e.prev.t ? ' <span class="up-note">↑</span>' : ''}</div>` : ''}
             </div>
             ${sparkline(e.kgs)}
             <div class="prog-right">
@@ -2144,7 +2569,7 @@
       document.getElementById('historyList').innerHTML = hist.length ? '<div class="list-group">' + hist.map(h => {
         const items = h.items || [];
         const lines = items.filter(i => i.improved || i.mismatch || i.status !== 'planned').map(i => {
-          const what = i.status === 'missed' ? 'nicht geschafft' : [i.note, i.kg ? `${fmtKg(i.kg)} kg` : ''].filter(Boolean).join(' → ');
+          const what = i.status === 'missed' ? 'nicht geschafft' : [i.status === 'partial' ? `${i.setsDone}/${i.setsTotal} Sätze` : '', i.note, i.kg ? `${fmtKg(i.kg)} kg` : '', i.moreSets ? 'mehr Sätze als letztes Mal' : ''].filter(Boolean).join(' · ');
           return `<div class="hist-line">• <strong>${esc(i.name)}</strong>: ${esc(what || 'wie geplant')}${i.improved ? ' <span class="up">· gesteigert</span>' : ''}${i.mismatch ? ` <span class="warn">· Fremdgerät${i.mismatchNote ? ': ' + esc(i.mismatchNote) : ''}</span>` : ''}</div>`;
         }).join('');
         return `
@@ -2153,7 +2578,7 @@
               <div><div class="hist-title">${esc(h.planName)}</div><div class="hist-date">${esc(h.date)}</div></div>
               <button type="button" class="icon-btn danger" aria-label="Dieses Training löschen" title="Training löschen" onclick="deleteHistory('${esc(h.id)}')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
             </div>
-            <div class="hist-summary">${countLabel(items.length)} · <span class="${h.prCount ? 'up' : ''}">${h.prCount || 0} gesteigert</span> · <span class="${h.missedCount ? 'miss' : ''}">${h.missedCount || 0} nicht geschafft</span></div>
+            <div class="hist-summary"><strong style="color:var(--text);">${fmtVol(histVol(h))}</strong> bewegt · ${countLabel(items.length)} · <span class="${h.prCount ? 'up' : ''}">${h.prCount || 0} gesteigert</span> · ${h.partialCount ? `<span class="warn">${h.partialCount} teilweise</span> · ` : ''}<span class="${h.missedCount ? 'miss' : ''}">${h.missedCount || 0} nicht geschafft</span></div>
             ${lines}
           </div>`;
       }).join('') + '</div>' : '';
@@ -2181,12 +2606,12 @@
       saveState(); closeModal('designModal'); renderAll(); toast('Werksreset ausgeführt');
     }
     async function exportBackup() {
-      const fileName = `formplan-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      const fileName = `aura-backup-${new Date().toISOString().slice(0, 10)}.json`;
       const json = JSON.stringify(state);
       // Auf dem iPhone: Teilen-Menü (z. B. "In Dateien sichern"), sonst normaler Download
       try {
         const file = new File([json], fileName, { type: 'application/json' });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'FormPlan Backup' }); return; }
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Aura Backup' }); return; }
       } catch (e) { if (e && e.name === 'AbortError') return; }
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
       a.download = fileName; a.click(); toast('Backup gespeichert');

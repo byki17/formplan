@@ -1,6 +1,6 @@
 {
-  "name": "FormPlan",
-  "short_name": "FormPlan",
+  "name": "Aura",
+  "short_name": "Aura",
   "description": "Trainingspläne, Pausen-Timer und Fortschritt – funktioniert auch offline.",
   "lang": "de",
   "start_url": "./",
