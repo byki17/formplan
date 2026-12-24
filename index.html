@@ -229,7 +229,14 @@
     .sets-pick-row button.zero { color: var(--miss); }
     .up-note { color: var(--ok); font-weight: 600; }
     .eq-muscle { font-size: 0.7rem; font-weight: 600; color: var(--gold); text-transform: uppercase; letter-spacing: 0.06em; margin: 16px 0 4px; }
-    .eq-row { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+    .occ-tag { display: inline-block; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); font-size: 0.7rem; font-weight: 600; white-space: nowrap; vertical-align: 1px; }
+    .eq-hint { color: var(--muted); font-size: 0.78rem; margin: 18px 0 -6px; }
+    .eq-swipe { overflow: hidden; border-bottom: 1px solid var(--line); }
+    .eq-track { position: relative; transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+    .eq-track.dragging { transition: none; }
+    .eq-track img { -webkit-user-drag: none; pointer-events: none; }
+    .eq-del { position: absolute; top: 0; bottom: 0; left: 100%; width: 96px; border: 0; border-radius: 0; background: #C9363B; color: #fff; font-weight: 600; font-size: 0.9rem; cursor: pointer; }
+    .eq-row { display: flex; gap: 12px; align-items: center; padding: 10px 0; min-width: 0; }
     .eq-row img { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
     .eq-row .eq-txt { min-width: 0; flex: 1; }
     .eq-row strong { display: block; overflow-wrap: anywhere; }
@@ -1075,7 +1082,7 @@
       const d = freshDefaults();
       const s = {
         theme: { ...d.theme, ...(data.theme || {}) },
-        equipment: Array.isArray(data.equipment) && data.equipment.length ? data.equipment : d.equipment,
+        equipment: Array.isArray(data.equipment) ? data.equipment : d.equipment,
         methods: Array.isArray(data.methods) && data.methods.length ? data.methods : d.methods,
         plans: Array.isArray(data.plans) && data.plans.length ? data.plans : d.plans,
         activePlanId: data.activePlanId || d.activePlanId,
@@ -1465,10 +1472,10 @@
       const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow).getTime();
       return new Set(state.history.filter(h => histTs(h) >= mon).map(h => dayKey(histTs(h)))).size;
     }
-    function itemRow(i) {
+    function itemRow(i, idx, list) {
       const icon = i.status === 'missed' ? '<span class="finish-icon fi-miss">✕</span>' : i.status === 'partial' ? `<span class="finish-icon fi-part">${i.setsDone}/${i.setsTotal}</span>` : i.improved ? '<span class="finish-icon fi-extra">+</span>' : '<span class="finish-icon fi-ok">✓</span>';
       const detail = i.status === 'missed' ? 'nicht geschafft' : [i.kg ? fmtKg(i.kg) + ' kg' : '', i.setsTotal ? `${i.setsDone}/${i.setsTotal} Sätze` : '', i.note, i.moreSets ? 'mehr Sätze als letztes Mal' : ''].filter(Boolean).join(' · ') || 'wie geplant';
-      return `<div class="finish-row">${icon}<div style="flex:1; min-width:0;"><div style="font-weight:600;">${esc(i.name)}</div><div class="finish-detail">${esc(detail)}</div></div></div>`;
+      return `<div class="finish-row">${icon}<div style="flex:1; min-width:0;"><div style="font-weight:600;">${esc(i.name)}${occTag(list, idx)}</div><div class="finish-detail">${esc(detail)}</div></div></div>`;
     }
     // Kalendertag antippen → was an dem Tag trainiert wurde
     function showDay(ts) {
@@ -1609,9 +1616,16 @@
     function closeFocus() { trainView = 'overview'; renderTrain(); window.scrollTo(0, 0); }
 
     // Teile des Timer-Bildschirms, die sich nicht jede Sekunde ändern
-    function lastTimeText(name) {
+    // Dieselbe Übung kann mehrmals in einem Training vorkommen (z. B. Brustpresse 35 kg, später 30 kg).
+    // Verglichen wird immer Durchgang mit Durchgang: der 1. mit dem 1. vom letzten Mal, der 2. mit dem 2.
+    function occOf(list, idx) { let n = 0; for (let k = 0; k < idx; k++) if (list[k].name === list[idx].name) n++; return n; }
+    function itemAt(h, name, occ) { return ((h && h.items) || []).filter(i => i.name === name)[occ] || null; }
+    function occTag(list, idx) {
+      return list.filter(x => x.name === list[idx].name).length > 1 ? ` <span class="occ-tag">${occOf(list, idx) + 1}. Durchgang</span>` : '';
+    }
+    function lastTimeText(name, occ) {
       for (const h of state.history) {
-        const it = (h.items || []).find(i => i.name === name);
+        const it = itemAt(h, name, occ);
         if (!it) continue;
         if (it.status === 'missed') return `Letztes Mal nicht geschafft · ${shortDate(histTs(h))}`;
         const sets = it.setsTotal ? `${it.setsDone}/${it.setsTotal} Sätze` : '';
@@ -1625,7 +1639,7 @@
       document.getElementById('focusPlan').textContent = plan.name;
       document.getElementById('focusCount').textContent = `${activeExIndex + 1}/${plan.exercises.length}`;
       document.getElementById('timerExName').textContent = ex.name;
-      const last = lastTimeText(ex.name);
+      const last = lastTimeText(ex.name, occOf(plan.exercises, activeExIndex));
       const lastEl = document.getElementById('focusLast');
       lastEl.textContent = last; lastEl.classList.toggle('hidden', !last);
 
@@ -1897,7 +1911,7 @@
       const plan = activePlan();
       if (!plan || !plan.exercises.length) return toast('Dieser Plan hat keine Übungen');
       let extra = 0, missed = 0, open = 0, partial = 0;
-      const rows = plan.exercises.map(ex => {
+      const rows = plan.exercises.map((ex, exIdx) => {
         const st = exState(ex.id);
         if (st.status === 'partial') partial++;
         if (st.status === 'extra' && (st.extraKg > 0 || st.extraReps > 0)) extra++;
@@ -1905,7 +1919,7 @@
         if (!st.done && st.status === 'planned') open++;
         const icon = st.status === 'missed' ? '<span class="finish-icon fi-miss">✕</span>' : st.status === 'partial' ? `<span class="finish-icon fi-part">${st.setsDone}/${setsTotal(ex)}</span>` : st.status === 'extra' ? `<span class="finish-icon fi-extra">${(st.extraKg > 0 || st.extraReps > 0) ? '+' : '−'}</span>` : '<span class="finish-icon fi-ok">✓</span>';
         const detail = st.status === 'missed' ? 'nicht geschafft' : st.status === 'partial' ? `${st.setsDone} von ${setsTotal(ex)} Sätzen` + (st.note ? ' · ' + esc(st.note) : '') : st.status === 'extra' ? esc(st.note) : 'wie geplant' + (ex.load ? ' · ' + esc(ex.load) : '');
-        return `<div class="finish-row">${icon}<div style="flex:1; min-width:0;"><div style="font-weight:600;">${esc(ex.name)}</div><div class="finish-detail">${detail}</div></div></div>`;
+        return `<div class="finish-row">${icon}<div style="flex:1; min-width:0;"><div style="font-weight:600;">${esc(ex.name)}${occTag(plan.exercises, exIdx)}</div><div class="finish-detail">${detail}</div></div></div>`;
       }).join('');
       document.getElementById('finishList').innerHTML = rows;
       const n = plan.exercises.length;
@@ -1927,16 +1941,16 @@
     function confirmFinish() {
       const plan = activePlan(); if (!plan) return;
       let plannedCount = 0, missedCount = 0, extraCount = 0, prCount = 0, partialCount = 0;
-      const items = plan.exercises.map(ex => {
-        const st = exState(ex.id);
+      const items = plan.exercises.map((ex, exIdx) => {
+        const st = exState(ex.id), occ = occOf(plan.exercises, exIdx);
         const sTotal = setsTotal(ex), sDone = setsDoneOf(ex, st);
         // Vergleich mit dem letzten Mal: mehr Sätze geschafft?
         let prevSets = null;
-        for (const h of state.history) { const pi = (h.items || []).find(i => i.name === ex.name); if (pi) { prevSets = pi.setsTotal ? pi.setsDone / pi.setsTotal : (pi.status === 'missed' ? 0 : 1); break; } }
+        for (const h of state.history) { const pi = itemAt(h, ex.name, occ); if (pi) { prevSets = pi.setsTotal ? pi.setsDone / pi.setsTotal : (pi.status === 'missed' ? 0 : 1); break; } }
         const moreSets = prevSets !== null && sDone / sTotal > prevSets;
         const effectiveKg = parseKg(ex.load) + (st.extraKg || 0);
         let prevBest = 0;
-        state.history.forEach(h => (h.items || []).forEach(i => { if (i.name === ex.name && i.status !== 'missed' && i.kg > prevBest) prevBest = i.kg; }));
+        state.history.forEach(h => { const i = itemAt(h, ex.name, occ); if (i && i.status !== 'missed' && i.kg > prevBest) prevBest = i.kg; });
         const improved = st.status !== 'missed' && ((st.extraKg > 0) || (st.extraReps > 0) || (prevBest > 0 && effectiveKg > prevBest) || moreSets);
         if (improved) prCount++;
         if (st.status === 'planned') plannedCount++;
@@ -1980,7 +1994,7 @@
     function renderPlans() {
       document.getElementById('plansListView').classList.toggle('hidden', planView !== 'list');
       document.getElementById('planDetailView').classList.toggle('hidden', planView !== 'detail');
-      document.getElementById('equipCountMeta').textContent = `${state.equipment.length} Geräte gespeichert`;
+      document.getElementById('equipCountMeta').textContent = state.equipment.length ? `${state.equipment.length} ${state.equipment.length === 1 ? 'Gerät' : 'Geräte'} gespeichert` : 'Noch keine Geräte gespeichert';
       document.getElementById('methodCountMeta').textContent = `${state.methods.length} Methoden · Sätze, Pausen, EMOM`;
       document.getElementById('savedPlansList').innerHTML = state.plans.map(p => {
         const active = p.id === state.activePlanId;
@@ -2220,14 +2234,66 @@
       const groups = {};
       state.equipment.forEach(e => { const m = eqMuscle(e) || 'Ohne Muskelgruppe'; (groups[m] = groups[m] || []).push(e); });
       const order = [...MUSCLES, 'Ohne Muskelgruppe'].filter(m => groups[m]);
-      document.getElementById('equipCatalogList').innerHTML = order.map(m => `
+      const list = document.getElementById('equipCatalogList');
+      if (!state.equipment.length) { list.innerHTML = '<div class="empty-box"><strong>Noch keine Geräte</strong>Leg oben dein erstes Gerät an.</div>'; return; }
+      list.innerHTML = '<div class="eq-hint">Zum Löschen nach links wischen</div>' + order.map(m => `
         <div class="eq-muscle">${esc(m)}</div>
         ${groups[m].map(e => `
-          <div class="eq-row">
-            <img src="${esc(e.img)}" alt="" />
-            <div class="eq-txt"><strong>${esc(e.name)}</strong>${e.setting ? `<small>${esc(e.setting)}</small>` : ''}</div>
-          </div>`).join('')}`).join('');
+          <div class="eq-swipe"><div class="eq-track">
+            <div class="eq-row">
+              <img src="${esc(e.img)}" alt="" draggable="false" />
+              <div class="eq-txt"><strong>${esc(e.name)}</strong>${e.setting ? `<small>${esc(e.setting)}</small>` : ''}</div>
+            </div>
+            <button type="button" class="eq-del" aria-label="${esc(e.name)} löschen" data-id="${esc(e.id)}" onclick="deleteEquipment(this.dataset.id)">Löschen</button>
+          </div></div>`).join('')}`).join('');
     }
+    function deleteEquipment(id) {
+      const eq = getEquip(id); if (!eq) return;
+      const using = state.plans.reduce((n, p) => n + p.exercises.filter(e => e.equipId === id).length, 0);
+      if (using && !confirm(`„${eq.name}“ wird in ${countLabel(using)} genutzt. Trotzdem löschen? Die ${using === 1 ? 'Übung bleibt' : 'Übungen bleiben'} im Plan, nur ohne Gerät.`)) return;
+      const detach = e => { if (e.equipId === id) { e.equipId = ''; e.mismatch = false; e.mismatchNote = ''; } };
+      state.plans.forEach(p => p.exercises.forEach(detach)); draftExercises.forEach(detach);
+      state.equipment = state.equipment.filter(e => e.id !== id);
+      saveState(); renderAll(); toast('Gerät gelöscht');
+    }
+    // Gerät nach links wischen → „Löschen“ erscheint
+    (function equipSwipe() {
+      const list = document.getElementById('equipCatalogList'), W = 96;
+      let track = null, x0 = 0, y0 = 0, from = 0, pos = 0, active = false;
+      const setOpen = (t, open) => { t.classList.toggle('open', open); t.style.transform = open ? `translateX(${-W}px)` : ''; };
+      const closeOthers = keep => list.querySelectorAll('.eq-track.open').forEach(t => { if (t !== keep) setOpen(t, false); });
+      list.addEventListener('pointerdown', e => {
+        const t = e.target.closest('.eq-track');
+        closeOthers(t);
+        if (!t || e.target.closest('.eq-del') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        track = t; x0 = e.clientX; y0 = e.clientY; from = pos = t.classList.contains('open') ? -W : 0; active = false;
+      });
+      list.addEventListener('pointermove', e => {
+        if (!track) return;
+        const dx = e.clientX - x0, dy = e.clientY - y0;
+        if (!active) {
+          if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+          if (Math.abs(dy) >= Math.abs(dx)) { track = null; return; }   // senkrecht = Liste scrollen
+          active = true; track.classList.add('dragging');
+          try { track.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        pos = Math.max(-W, Math.min(0, from + dx));
+        track.style.transform = `translateX(${pos}px)`;
+      });
+      const end = e => {
+        if (!track) return;
+        const t = track; track = null; t.classList.remove('dragging');
+        if (active) setOpen(t, e.type === 'pointercancel' ? from < 0 : from < 0 ? pos < -W * 0.7 : pos < -W * 0.35);
+        else if (e.type === 'pointerup') setOpen(t, false);   // Antippen schließt wieder
+        active = false;
+      };
+      list.addEventListener('pointerup', end); list.addEventListener('pointercancel', end);
+      // Tastatur / VoiceOver: Knopf bekommt den Fokus → Zeile aufschieben
+      list.addEventListener('focusin', e => {
+        const b = e.target.closest('.eq-del'); if (!b) return;
+        const t = b.closest('.eq-track'); closeOthers(t); setOpen(t, true); t.parentElement.scrollLeft = 0;
+      });
+    })();
 
     // --- METHODEN ---
     const METHOD_TEMPLATES = [
@@ -2358,7 +2424,8 @@
       if (Array.isArray(it.repsList)) return it.repsList;
       if (it.status === 'missed') return [];
       const plans = [...state.plans].sort((a, b) => ((b.id === h.planId || b.name === h.planName) ? 1 : 0) - ((a.id === h.planId || a.name === h.planName) ? 1 : 0));
-      let ex = null; for (const p of plans) { ex = p.exercises.find(e => e.name === it.name); if (ex) break; }
+      const occ = Math.max(0, (h.items || []).filter(i => i.name === it.name).indexOf(it));
+      let ex = null; for (const p of plans) { const same = p.exercises.filter(e => e.name === it.name); ex = same[occ] || same[0]; if (ex) break; }
       if (!ex) return [];
       const m = getMethod(ex.methodId);
       const planned = m.type === 'emom' ? Array(m.minutes || 1).fill(m.reps || 0) : (m.pattern || []);
@@ -2542,15 +2609,14 @@
       document.getElementById('volAvg').innerHTML = list.length > 1 ? `<i></i>Ø <b>${fmtVol(list.reduce((a, x) => a + histVol(x), 0) / list.length)}</b> pro Training` : '';
       document.getElementById('volChart').innerHTML = volChartSvg(list.map(x => ({ label: shortDate(histTs(x)), val: histVol(x), tip: `${shortDate(histTs(x))} · ${Math.round(histVol(x)).toLocaleString('de-DE')} kg` })), sel);
       document.getElementById('trainListLbl').textContent = `Übungen in diesem Training · ${shortDate(histTs(h))}`;
-      const items = (h.items || []).map(it => ({ it, vol: itemVol(it, h) })).sort((a, b) => b.vol - a.vol);
-      const prevItem = name => prevH && (prevH.items || []).find(i => i.name === name);
-      document.getElementById('trainExercises').innerHTML = '<div class="list-group">' + items.map(({ it, vol }) => {
+      const items = (h.items || []).map((it, idx, list) => ({ it, vol: itemVol(it, h), occ: occOf(list, idx), tag: occTag(list, idx) })).sort((a, b) => b.vol - a.vol);
+      document.getElementById('trainExercises').innerHTML = '<div class="list-group">' + items.map(({ it, vol, occ, tag }) => {
         const share = v ? Math.round(vol / v * 100) : 0;
-        const pi = prevItem(it.name), pv = pi ? itemVol(pi, prevH) : null, d = pv === null ? 0 : vol - pv;
+        const pi = itemAt(prevH, it.name, occ), pv = pi ? itemVol(pi, prevH) : null, d = pv === null ? 0 : vol - pv;
         const delta = pv !== null && Math.abs(d) >= 0.5 ? `<span class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '↑' : '↓'} ${fmtVol(Math.abs(d))}</span> · ` : '';
         const noKg = !it.kg && it.status !== 'missed';
         return `<div class="tx-row">
-          <div class="tx-top"><span class="tx-name">${esc(it.name)}</span><span class="tx-kg">${it.status === 'missed' ? '–' : noKg ? 'ohne Gewicht' : fmtVol(vol)}</span></div>
+          <div class="tx-top"><span class="tx-name">${esc(it.name)}${tag}</span><span class="tx-kg">${it.status === 'missed' ? '–' : noKg ? 'ohne Gewicht' : fmtVol(vol)}</span></div>
           <div class="tx-sub"><span>${esc(setsText(it, h))}</span><span>${noKg || it.status === 'missed' ? '' : delta + share + '\u00a0%'}</span></div>
           ${noKg || it.status === 'missed' ? '' : `<div class="tx-bar"><i style="width:${share}%"></i></div>`}
         </div>`;
@@ -2581,16 +2647,20 @@
 
       // Pro Übung: Gewichtsverlauf (älteste zuerst)
       const byName = new Map();
-      [...hist].reverse().forEach(h => (h.items || []).forEach(i => {
-        if (!byName.has(i.name)) byName.set(i.name, []);
-        byName.get(i.name).push({ ts: histTs(h), kg: i.kg || 0, status: i.status, sd: i.setsDone, st: i.setsTotal });
+      const doubled = new Set();   // Übungen, die irgendwann mehrmals in einem Training waren
+      [...hist].reverse().forEach(h => (h.items || []).forEach((i, idx, list) => {
+        const occ = occOf(list, idx), key = JSON.stringify([i.name, occ]);
+        if (occ) doubled.add(i.name);
+        if (!byName.has(key)) byName.set(key, []);
+        byName.get(key).push({ ts: histTs(h), kg: i.kg || 0, status: i.status, sd: i.setsDone, st: i.setsTotal });
       }));
-      const exList = [...byName.entries()].map(([name, arr]) => {
+      const exList = [...byName.entries()].map(([key, arr]) => {
+        const [name, occ] = JSON.parse(key);
         const doneArr = arr.filter(a => a.status !== 'missed');
         const kgs = doneArr.map(a => a.kg).filter(k => k > 0);
         const setsOf = a => a.st ? { d: a.sd, t: a.st } : a.status === 'missed' ? { d: 0, t: 0 } : null;
         const last = setsOf(arr[arr.length - 1]), prev = arr.length > 1 ? setsOf(arr[arr.length - 2]) : null;
-        return { name, count: doneArr.filter(a => a.status !== 'partial').length, partial: doneArr.filter(a => a.status === 'partial').length, missed: arr.length - doneArr.length, planKg: arr[arr.length - 1].kg || 0, kgs, lastTs: arr[arr.length - 1].ts, last, prev };
+        return { name, tag: doubled.has(name) ? ` <span class="occ-tag">${occ + 1}. Durchgang</span>` : '', count: doneArr.filter(a => a.status !== 'partial').length, partial: doneArr.filter(a => a.status === 'partial').length, missed: arr.length - doneArr.length, planKg: arr[arr.length - 1].kg || 0, kgs, lastTs: arr[arr.length - 1].ts, last, prev };
       }).sort((a, b) => b.lastTs - a.lastTs);
 
       document.getElementById('exerciseProgress').innerHTML = exList.length ? '<div class="list-group">' + exList.map(e => {
@@ -2600,7 +2670,7 @@
         return `
           <div class="prog-card">
             <div class="prog-left">
-              <div class="prog-name">${esc(e.name)}</div>
+              <div class="prog-name">${esc(e.name)}${e.tag}</div>
               <div class="prog-meta">${e.count ? e.count + '× geschafft' : (e.partial ? '' : 'noch nicht geschafft')}${e.partial ? `${e.count ? ' · ' : ''}${e.partial}× teilweise` : ''}${(e.count || e.partial) && e.missed ? ` · ${e.missed}× nicht` : ''} · zuletzt ${shortDate(e.lastTs)}</div>
               ${e.last && e.last.t ? `<div class="prog-meta">Sätze: ${e.prev && e.prev.t ? `${e.prev.d}/${e.prev.t} → ` : ''}<strong>${e.last.d}/${e.last.t}</strong>${e.prev && e.prev.t && e.last.d / e.last.t > e.prev.d / e.prev.t ? ' <span class="up-note">↑</span>' : ''}</div>` : ''}
             </div>
@@ -2614,9 +2684,9 @@
 
       document.getElementById('historyList').innerHTML = hist.length ? '<div class="list-group">' + hist.map(h => {
         const items = h.items || [];
-        const lines = items.filter(i => i.improved || i.mismatch || i.status !== 'planned').map(i => {
+        const lines = items.map((i, idx) => ({ i, tag: occTag(items, idx) })).filter(({ i }) => i.improved || i.mismatch || i.status !== 'planned').map(({ i, tag }) => {
           const what = i.status === 'missed' ? 'nicht geschafft' : [i.status === 'partial' ? `${i.setsDone}/${i.setsTotal} Sätze` : '', i.note, i.kg ? `${fmtKg(i.kg)} kg` : '', i.moreSets ? 'mehr Sätze als letztes Mal' : ''].filter(Boolean).join(' · ');
-          return `<div class="hist-line">• <strong>${esc(i.name)}</strong>: ${esc(what || 'wie geplant')}${i.improved ? ' <span class="up">· gesteigert</span>' : ''}${i.mismatch ? ` <span class="warn">· Fremdgerät${i.mismatchNote ? ': ' + esc(i.mismatchNote) : ''}</span>` : ''}</div>`;
+          return `<div class="hist-line">• <strong>${esc(i.name)}</strong>${tag}: ${esc(what || 'wie geplant')}${i.improved ? ' <span class="up">· gesteigert</span>' : ''}${i.mismatch ? ` <span class="warn">· Fremdgerät${i.mismatchNote ? ': ' + esc(i.mismatchNote) : ''}</span>` : ''}</div>`;
         }).join('');
         return `
           <div class="hist-card">
